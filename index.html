@@ -690,6 +690,28 @@
   .cor-canto .cor-linha { gap: 4px; }
   .cor-canto input[type='color'] { width: 30px; height: 30px; padding: 0; }
   .cor-canto input.hex { width: 84px; height: 30px; font-size: 0.8rem; padding: 2px 6px; }
+  .ck-bloco { border-top: 1px solid #EFECE6; padding: 8px 0; }
+  .ck-titulo { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.9rem; }
+  .ck-titulo small { color: #6B6259; }
+  .ck-item { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.85rem; flex-wrap: wrap; }
+  .ck-item small { color: #6B6259; font-size: 0.75rem; }
+  .ck-caixa { width: 24px; height: 24px; border-radius: 6px; border: 1.5px solid var(--burgundy); background: #FFFFFF; color: #FFFFFF; padding: 0; font-size: 14px; flex-shrink: 0; width: 24px !important; }
+  .ck-caixa.ok { background: var(--burgundy); }
+  .ck-texto { flex: 1; min-width: 120px; }
+  .ck-feito .ck-texto { text-decoration: line-through; color: #6B6259; }
+  .ck-prova { border: 2px solid #D81A67; border-radius: 14px; padding: 10px; margin-top: 10px; }
+  .pk-ov { position: fixed; inset: 0; background: rgba(43, 36, 32, 0.35); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+  .pk-card { background: #FAF6F0; border: 1px solid #E7E5E4; border-radius: 18px; padding: 14px; width: min(320px, 90vw); max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+  .pk-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: var(--burgundy); }
+  .pk-nav { background: none; border: none; font-size: 22px; color: var(--burgundy); width: auto; padding: 0 8px; }
+  .pk-semana, .pk-grade, .pk-meses { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 0.8rem; }
+  .pk-meses { grid-template-columns: repeat(3, 1fr); }
+  .pk-dia { border: none; background: transparent; padding: 8px 0; border-radius: 10px; font-family: inherit; color: #2B2420; width: auto; }
+  .pk-dia:hover, .pk-dia.sel { background: var(--burgundy); color: #FFFFFF; }
+  .pk-horas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 320px; overflow-y: auto; }
+  .pk-col { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .pk-rodape { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .pk-btn { border: 1.5px solid var(--burgundy); background: #FFFFFF; color: var(--burgundy); border-radius: 999px; padding: 6px 14px; font-family: inherit; width: auto; }
 </style>
 </head>
 <body>
@@ -2743,8 +2765,8 @@
 
   async function carregarEstudos() {
     try {
-      const [cfg, mat, au, pr, rv, tst, pos] = await Promise.all([
-        colecao("estudosConfig").doc("semestre").get(), colecao("materias").get(), colecao("aulas").get(), colecao("provas").get(), colecao("revisoes").get(), colecao("estudosConfig").doc("teste").get(), colecao("posProva").get()
+      const [cfg, mat, au, pr, rv, tst, pos, il, pt, prn] = await Promise.all([
+        colecao("estudosConfig").doc("semestre").get(), colecao("materias").get(), colecao("aulas").get(), colecao("provas").get(), colecao("revisoes").get(), colecao("estudosConfig").doc("teste").get(), colecao("posProva").get(), colecao("itensLivres").get(), colecao("projetoTarefas").get(), colecao("projetoReunioes").get()
       ]);
       E.sem = cfg.exists ? cfg.data() : {};
       E.materias = mat.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -2753,6 +2775,9 @@
       RV.lista = rv.docs.map(d => ({ id: d.id, ...d.data() }));
       E.dataTeste = tst.exists ? tst.data().dataISO : null;
       RV.pos = pos.docs.map(d => ({ id: d.id, ...d.data() }));
+      IT.lista = il.docs.map(d => ({ id: d.id, ...d.data() }));
+      PJ.tarefas = pt.docs.map(d => ({ id: d.id, ...d.data() }));
+      PJ.reunioes = prn.docs.map(d => ({ id: d.id, ...d.data() }));
       await gerarRevisoes();
       await carregarSessoes();
     } catch (e) { mostrarErro(e.message); }
@@ -2775,9 +2800,9 @@
     const el = document.getElementById("estudos");
     if (!el) return;
     if (E.ano === null) { const h = new Date(); E.ano = h.getFullYear(); E.mes = h.getMonth(); E.dia = hojeISO(); }
-    const abas = [["cal", "Calendário"], ["revisoes", "Revisões"], ["materias", "Matérias"], ["config", "Semestre"]].map(([v, n]) =>
+    const abas = [["cal", "Geral"], ["revisoes", "Revisões"], ["materias", "Matérias"], ["projetos", "Projetos"], ["config", "Semestre"]].map(([v, n]) =>
       "<button class='aba" + (E.tab === v ? " ativo" : "") + "' data-acao='es-tab' data-v='" + v + "'>" + n + "</button>").join("");
-    const corpo = E.tab === "config" ? htmlConfigSemestre() : (E.tab === "materias" ? htmlMaterias() : (E.tab === "revisoes" ? htmlRevisoes() : htmlCalEstudos()));
+    const corpo = E.tab === "config" ? htmlConfigSemestre() : (E.tab === "materias" ? htmlMaterias() : (E.tab === "revisoes" ? htmlRevisoes() : (E.tab === "projetos" ? htmlProjetos() : htmlCalEstudos())));
     el.innerHTML = (E.dataTeste ? "<div class='banner-teste'>Modo de teste · o app age como se hoje fosse " + dataCurta(E.dataTeste) + "</div>" : "") + "<div class='abas'>" + abas + "</div>" + corpo;
   }
 
@@ -2884,7 +2909,7 @@
         "<span class='es-numero'>" + d + "</span>" + (tDia ? "<small class='es-tempo'>" + tmHumano(tDia) + "</small>" : "") + conteudo + "</div>";
     }
     const rm = resumoMes(E.ano, E.mes);
-    const calendario = "<div class='bloco'><div class='nav'>" +
+    const calendario = "<div class='bloco faixa faixa-tempo'><h3>Temporizador de estudo</h3><div class='tm-box'>" + htmlTmInner() + "</div></div>" + htmlSessoesDia(E.dia) + "<div class='bloco'><div class='nav'>" +
       "<button class='icone' data-acao='es-nav' data-d='-1' aria-label='Mês anterior'>‹</button>" +
       "<strong>" + capitalizar(MESES[E.mes]) + " de " + E.ano + "</strong>" +
       "<button class='icone' data-acao='es-nav' data-d='1' aria-label='Próximo mês'>›</button></div>" +
@@ -2931,13 +2956,159 @@
       const provas = E.provas.filter(p => p.materiaId === m.id).sort((a, b) => a.dataISO.localeCompare(b.dataISO));
       return "<div class='bloco'><div class='habitos-topo'><h3><span class='swatch' style='background:" + m.cor + "'></span> " + esc(m.nome) + "</h3>" +
         "<small class='vazio'>" + aulas.length + " conteúdos · " + provas.length + " provas</small></div>" +
-        "<p class='es-sub'>Provas</p>" +
-        (provas.map(p => "<div class='es-linha'><b class='es-prova-marca'>⚑</b><span class='es-texto'><strong>" + esc(p.nome) + "</strong> <small>" + dataCurta(p.dataISO) + " · " + esc(p.tipo || "") + (p.horario ? " · " + esc(p.horario) : "") + "</small></span></div>").join("") || "<p class='vazio'>Nenhuma prova.</p>") +
-        "<p class='es-sub'>Conteúdos</p>" +
-        (aulas.map(a => "<div class='es-linha'><span class='es-texto'><strong>" + esc(a.conteudo) + "</strong> <small>" + dataCurta(a.dataISO) + " · " + nomePeriodo(a.periodo) + (a.professor ? " · " + esc(a.professor) : "") + "</small></span></div>").join("") || "<p class='vazio'>Nenhum conteúdo.</p>") +
-        "</div>";
+        (aulas.map(htmlChecklistConteudo).join("") || "<p class='vazio'>Nenhum conteúdo.</p>") +
+        provas.map(htmlChecklistProva).join("") + "</div>";
     }).join("");
   }
+
+  // ---------- Checklists (mesmo registro das revisões: marcar em qualquer lugar atualiza tudo) ----------
+  const IT = { lista: [] };
+  const PJ = { tarefas: [], reunioes: [] };
+
+  function ckRevs(aulaId) {
+    const ordem = ["D1", "D3", "D7", "D14", "D30"];
+    return RV.lista.filter(r => r.aulaId === aulaId && !r.provaId).sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo));
+  }
+  function ckLinhaRev(r) {
+    const feito = r.status === "feito";
+    return "<div class='ck-item" + (feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (feito ? " ok" : "") + "' data-acao='ck-rev' data-id='" + r.id + "' data-aula='" + r.aulaId + "' aria-label='Marcar'>" + (feito ? "✓" : "") + "</button>" +
+      "<span class='ck-texto'>" + REV_TIPOS[r.tipo].nome + (r.provaNome ? " · " + esc(r.provaNome) : "") + "</span>" +
+      "<small>" + (feito && r.dataFeito ? "feito em " + dataCurta(r.dataFeito) : "previsto " + dataCurta(r.dataPrevista)) + "</small></div>";
+  }
+  function htmlChecklistConteudo(a) {
+    const eiFeito = a.estudoInicial === "feito";
+    return "<div class='ck-bloco'><div class='ck-titulo'><strong>" + esc(a.conteudo) + "</strong><small>" + dataCurta(a.dataISO) + " · " + nomePeriodo(a.periodo) + "</small></div>" +
+      "<div class='ck-item" + (eiFeito ? " ck-feito" : "") + "'><button class='ck-caixa" + (eiFeito ? " ok" : "") + "' data-acao='ck-ei' data-id='" + a.id + "'>" + (eiFeito ? "✓" : "") + "</button>" +
+      "<span class='ck-texto'>Estudo inicial</span><small>" + (eiFeito ? "feito" : (a.estudoInicial === "nao" ? "não satisfatório" : "pendente")) + "</small></div>" +
+      ckRevs(a.id).map(ckLinhaRev).join("") + "</div>";
+  }
+  function htmlItemLivre(x) {
+    return "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='it-toggle' data-id='" + x.id + "'>" + (x.feito ? "✓" : "") + "</button>" +
+      "<span class='ck-texto'>" + esc(x.texto) + "</span><button class='excluir' data-acao='it-del' data-id='" + x.id + "' aria-label='Excluir'>×</button></div>";
+  }
+  function htmlChecklistProva(p) {
+    const conteudos = conteudosDaProva(p).map(id => E.aulas.find(x => x.id === id)).filter(Boolean);
+    const livres = IT.lista.filter(x => x.provaId === p.id);
+    const linhas = conteudos.map(a => {
+      const pre = RV.lista.filter(r => r.provaId === p.id && r.aulaId === a.id).sort((x, y) => String(y.dataPrevista).localeCompare(String(x.dataPrevista)));
+      return "<div class='ck-bloco'><div class='ck-titulo'><strong>" + esc(a.conteudo) + "</strong></div>" + pre.map(ckLinhaRev).join("") + "</div>";
+    }).join("");
+    return "<div class='ck-prova'><div class='ck-titulo'><strong>⚑ Checklist · " + esc(p.nome) + "</strong><small>prova em " + dataCurta(p.dataISO) + "</small></div>" +
+      linhas + livres.map(htmlItemLivre).join("") +
+      "<div class='ag-linha' style='margin-top:8px'><input placeholder='Outra atividade para esta prova' data-campo='it-novo' data-prova='" + p.id + "'>" +
+      "<button class='chip-acao' data-acao='it-add' data-prova='" + p.id + "'>Adicionar</button></div></div>";
+  }
+  function htmlItensDia(dia) {
+    const lista = IT.lista.filter(x => x.dataISO === dia && !x.provaId);
+    return "<div class='bloco'><h3>Atividades do dia</h3>" + (lista.map(htmlItemLivre).join("") || "<p class='vazio'>Nenhuma atividade extra.</p>") +
+      "<div class='ag-linha' style='margin-top:10px'><input placeholder='Nova atividade de estudo' data-campo='it-novo' data-dia='" + dia + "'>" +
+      "<button class='chip-acao ok' data-acao='it-add' data-dia='" + dia + "'>Adicionar</button></div></div>";
+  }
+
+  async function ckMarcarRev(revId, aulaId) {
+    const aula = E.aulas.find(x => x.id === aulaId);
+    const r = RV.lista.find(x => x.id === revId);
+    if (!r) return;
+    if (aula && aula.estudoInicial !== "feito" && r.status !== "feito" && !r.provaId) {
+      const ja = await confirmar("Você já fez o estudo inicial desta atividade?");
+      if (!ja) return;
+      await marcarEstudoInicial(aula.id, "feito");
+    }
+    await revFeito(revId);
+  }
+
+  async function itAdicionar(provaId, dia) {
+    const inp = provaId ? document.querySelector("[data-campo='it-novo'][data-prova='" + provaId + "']") : document.querySelector("[data-campo='it-novo'][data-dia='" + dia + "']");
+    const texto = ((inp && inp.value) || "").trim();
+    if (!texto) { mostrarErro("Escreva a atividade."); return; }
+    const obj = { texto: texto, dataISO: dia || hojeEstudo(), provaId: provaId || null, feito: false };
+    const ref = await colecao("itensLivres").add(obj);
+    IT.lista.push({ id: ref.id, ...obj });
+    renderEstudos();
+  }
+  async function itToggle(id) {
+    const x = IT.lista.find(y => y.id === id);
+    if (!x) return;
+    x.feito = !x.feito;
+    await colecao("itensLivres").doc(id).update({ feito: x.feito });
+    renderEstudos();
+  }
+  async function itExcluir(id) {
+    if (!(await confirmar("Excluir esta atividade?"))) return;
+    await colecao("itensLivres").doc(id).delete();
+    IT.lista = IT.lista.filter(y => y.id !== id);
+    renderEstudos();
+  }
+
+  // ---------- Projetos (extensão e iniciação científica) ----------
+  function htmlProjetos() {
+    const tar = PJ.tarefas.slice().sort((a, b) => a.dataISO.localeCompare(b.dataISO));
+    const reu = PJ.reunioes.slice().sort((a, b) => a.dataISO.localeCompare(b.dataISO));
+    return "<div class='bloco'><h3>Tarefas do projeto</h3>" +
+      (tar.map(x => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='pj-tar-toggle' data-id='" + x.id + "'>" + (x.feito ? "✓" : "") + "</button>" +
+        "<span class='ck-texto'>" + esc(x.texto) + "</span><small>" + dataCurta(x.dataISO) + "</small>" +
+        "<button class='excluir' data-acao='pj-tar-del' data-id='" + x.id + "' aria-label='Excluir'>×</button></div>").join("") || "<p class='vazio'>Nenhuma tarefa.</p>") +
+      "<div class='ag-linha' style='margin-top:10px'><input placeholder='Nova tarefa' data-campo='pj-tarefa'><input type='date' data-campo='pj-tarefa-data' value='" + hojeEstudo() + "'></div>" +
+      "<div class='centro'><button class='chip-acao ok' data-acao='pj-add-tarefa'>Adicionar tarefa</button></div></div>" +
+      "<div class='bloco'><h3>Reuniões do projeto</h3>" +
+      (reu.map(x => "<div class='es-linha'><span class='es-texto'><strong>" + esc(x.titulo) + "</strong><small>" + dataCurta(x.dataISO) + (x.hora ? " · " + x.hora : "") + "</small></span>" +
+        "<button class='excluir' data-acao='pj-reu-del' data-id='" + x.id + "' aria-label='Excluir'>×</button></div>").join("") || "<p class='vazio'>Nenhuma reunião.</p>") +
+      "<div class='ag-linha' style='margin-top:10px'><input placeholder='Título da reunião' data-campo='pj-reu-titulo'><input type='date' data-campo='pj-reu-data' value='" + hojeEstudo() + "'><input type='time' data-campo='pj-reu-hora'></div>" +
+      "<p class='vazio' style='text-align:left'>A reunião aparece como lembrete no dia e também na aba Lembretes.</p>" +
+      "<div class='centro'><button class='chip-acao ok' data-acao='pj-add-reuniao'>Adicionar reunião</button></div></div>";
+  }
+  async function pjAddTarefa() {
+    const t = document.querySelector("[data-campo='pj-tarefa']");
+    const d = document.querySelector("[data-campo='pj-tarefa-data']");
+    const texto = ((t && t.value) || "").trim();
+    const dataISO = d && d.value;
+    if (!texto || !dataISO) { mostrarErro("Escreva a tarefa e escolha o dia."); return; }
+    const obj = { texto: texto, dataISO: dataISO, feito: false };
+    const ref = await colecao("projetoTarefas").add(obj);
+    PJ.tarefas.push({ id: ref.id, ...obj });
+    renderEstudos();
+  }
+  async function pjToggleTarefa(id) {
+    const x = PJ.tarefas.find(y => y.id === id);
+    if (!x) return;
+    x.feito = !x.feito;
+    await colecao("projetoTarefas").doc(id).update({ feito: x.feito });
+    renderEstudos();
+  }
+  async function pjExcluirTarefa(id) {
+    if (!(await confirmar("Excluir esta tarefa?"))) return;
+    await colecao("projetoTarefas").doc(id).delete();
+    PJ.tarefas = PJ.tarefas.filter(y => y.id !== id);
+    renderEstudos();
+  }
+  async function pjAddReuniao() {
+    const t = document.querySelector("[data-campo='pj-reu-titulo']");
+    const d = document.querySelector("[data-campo='pj-reu-data']");
+    const h = document.querySelector("[data-campo='pj-reu-hora']");
+    const titulo = ((t && t.value) || "").trim();
+    const dataISO = d && d.value;
+    const hora = (h && h.value) || null;
+    if (!titulo || !dataISO) { mostrarErro("Escreva o título e escolha o dia."); return; }
+    const lemObj = { titulo: titulo, dataISO: dataISO, hora: hora, feito: false, grupo: null, desc: "Reunião do projeto" };
+    const lref = await colecao("lembretes").add(lemObj);
+    LB.lista.push({ id: lref.id, ...lemObj });
+    const obj = { titulo: titulo, dataISO: dataISO, hora: hora, lembreteId: lref.id };
+    const ref = await colecao("projetoReunioes").add(obj);
+    PJ.reunioes.push({ id: ref.id, ...obj });
+    renderEstudos();
+  }
+  async function pjExcluirReuniao(id) {
+    if (!(await confirmar("Excluir esta reunião? O lembrete dela também será removido."))) return;
+    const x = PJ.reunioes.find(y => y.id === id);
+    if (x && x.lembreteId) {
+      await colecao("lembretes").doc(x.lembreteId).delete();
+      LB.lista = LB.lista.filter(y => y.id !== x.lembreteId);
+    }
+    await colecao("projetoReunioes").doc(id).delete();
+    PJ.reunioes = PJ.reunioes.filter(y => y.id !== id);
+    renderEstudos();
+  }
+
 
   function htmlListaProvas() {
     const lista = E.provas.slice().sort((a, b) => a.dataISO.localeCompare(b.dataISO));
@@ -3060,6 +3231,16 @@
       else if (a === "es-texto-add" && f) { const t = (f.textoNovo || "").trim(); if (t) { f.textos.push(t); f.textoNovo = ""; renderEstudos(); } }
       else if (a === "es-texto-del" && f) { f.textos.splice(Number(el.dataset.i), 1); renderEstudos(); }
       else if (a === "es-cancelar") { E.form = null; renderEstudos(); }
+      else if (a === "ck-rev") await ckMarcarRev(el.dataset.id, el.dataset.aula);
+      else if (a === "ck-ei") { const x = E.aulas.find(y => y.id === el.dataset.id); if (x) await marcarEstudoInicial(x.id, x.estudoInicial === "feito" ? null : "feito"); }
+      else if (a === "it-add") await itAdicionar(el.dataset.prova || null, el.dataset.dia || null);
+      else if (a === "it-toggle") await itToggle(el.dataset.id);
+      else if (a === "it-del") await itExcluir(el.dataset.id);
+      else if (a === "pj-add-tarefa") await pjAddTarefa();
+      else if (a === "pj-tar-toggle") await pjToggleTarefa(el.dataset.id);
+      else if (a === "pj-tar-del") await pjExcluirTarefa(el.dataset.id);
+      else if (a === "pj-add-reuniao") await pjAddReuniao();
+      else if (a === "pj-reu-del") await pjExcluirReuniao(el.dataset.id);
       else if (a === "rev-nav") { RV.revDia = addDiasISO(RV.revDia || hojeEstudo(), Number(el.dataset.d)); renderEstudos(); }
       else if (a === "rev-feito") await revFeito(el.dataset.id);
       else if (a === "pos-decidir") await decidirPosProva(el.dataset.prova, el.dataset.aula, el.dataset.v, RV.revDia);
@@ -3309,8 +3490,7 @@
         }).join("") + "</div>";
     }).join("");
 
-    return htmlResumoSemana(dia) + "<div class='rev-topo'><div class='bloco'><h3>Temporizador de estudo</h3><div class='tm-box'>" + htmlTmInner() + "</div></div>" + htmlSessoesDia(dia) + "</div>" +
-      "<div class='rev-esq'><div class='bloco'><div class='nav'>" +
+    return htmlResumoSemana(dia) + "<div class='rev-esq'><div class='bloco'><div class='nav'>" +
       "<button class='icone' data-acao='rev-nav' data-d='-1' aria-label='Dia anterior'>‹</button>" +
       "<strong>" + (dia === hoje ? "Hoje · " : "") + tituloDia(dia) + "</strong>" +
       "<button class='icone' data-acao='rev-nav' data-d='1' aria-label='Próximo dia'>›</button></div>" +
@@ -3319,6 +3499,7 @@
       "<div><strong class='" + (atrasadas ? "rev-atrasada" : "") + "'>" + atrasadas + "</strong><small>atrasadas</small></div></div></div>" +
       posHtml +
       (estudo ? "<div class='bloco'><h3>Estudo inicial das aulas</h3>" + estudo + "</div>" : "") +
+      htmlItensDia(dia) +
       provasPreHtml + (grupos || (provasPreHtml ? "" : "<div class='bloco'><p class='vazio'>Nenhuma revisão para este dia.</p></div>")) +
       "</div></div>";
   }
@@ -3949,6 +4130,75 @@
       if (!TM.rodando) tmRedesenhar();
     }
   });
+
+
+  // ---------- Seletores de data e hora em pop-up (estilo do planner) ----------
+  const PK = { alvo: null, ano: 0, mes: 0, h: 8, m: 0 };
+  function pkFechar() { const o = document.getElementById("pk-ov"); if (o) o.remove(); PK.alvo = null; }
+  function pkSetValor(input, v) {
+    input.value = v;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function pkDias() {
+    const primeiro = new Date(PK.ano, PK.mes, 1).getDay();
+    const n = new Date(PK.ano, PK.mes + 1, 0).getDate();
+    let h = "";
+    for (let i = 0; i < primeiro; i++) h += "<span></span>";
+    for (let d = 1; d <= n; d++) h += "<button class='pk-dia' data-pkd='" + PK.ano + "-" + pad(PK.mes + 1) + "-" + pad(d) + "'>" + d + "</button>";
+    return h;
+  }
+  function pkRenderData(ov, soMes) {
+    ov.innerHTML = "<div class='pk-card'><div class='pk-topo'><button class='pk-nav' data-pk='-1' aria-label='Anterior'>‹</button>" +
+      "<strong>" + (soMes ? PK.ano : capitalizar(MESES[PK.mes]) + " de " + PK.ano) + "</strong><button class='pk-nav' data-pk='1' aria-label='Próximo'>›</button></div>" +
+      (soMes ? "<div class='pk-meses'>" + MESES.map((m, i) => "<button class='pk-dia' data-pkm='" + i + "'>" + m.slice(0, 3) + "</button>").join("") + "</div>"
+        : "<div class='pk-semana'><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div class='pk-grade'>" + pkDias() + "</div>") +
+      "<div class='pk-rodape'><button class='pk-btn' data-pkx='fechar'>Fechar</button></div></div>";
+  }
+  function pkRenderHora(ov) {
+    const horas = Array.from({ length: 24 }, (_, i) => i);
+    const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+    ov.innerHTML = "<div class='pk-card'><div class='pk-topo'><strong>Escolha o horário</strong></div>" +
+      "<div class='pk-horas'><div class='pk-col'>" + horas.map(h => "<button class='pk-dia" + (h === PK.h ? " sel" : "") + "' data-pkh='" + h + "'>" + pad(h) + "</button>").join("") + "</div>" +
+      "<div class='pk-col'>" + mins.map(m => "<button class='pk-dia" + (m === PK.m ? " sel" : "") + "' data-pkmi='" + m + "'>" + pad(m) + "</button>").join("") + "</div></div>" +
+      "<div class='pk-rodape'><button class='pk-btn' data-pkx='fechar'>Fechar</button></div></div>";
+  }
+  function pkAbrir(input) {
+    pkFechar();
+    PK.alvo = input;
+    const ov = document.createElement("div");
+    ov.id = "pk-ov";
+    ov.className = "pk-ov";
+    document.body.appendChild(ov);
+    const tipo = input.type;
+    const v = input.value || "";
+    if (tipo === "time") {
+      const [hh, mm] = (v || "08:00").split(":").map(Number);
+      PK.h = hh; PK.m = mm - (mm % 5);
+      pkRenderHora(ov);
+    } else {
+      const base = v ? new Date(v.length === 7 ? v + "-01T00:00" : v + "T00:00") : new Date();
+      PK.ano = base.getFullYear(); PK.mes = base.getMonth();
+      pkRenderData(ov, tipo === "month");
+    }
+    ov.onclick = e => {
+      const t = e.target;
+      if (t === ov || t.dataset.pkx === "fechar") return pkFechar();
+      if (t.dataset.pk) {
+        PK.mes += Number(t.dataset.pk);
+        if (PK.mes < 0) { PK.mes = 11; PK.ano--; }
+        if (PK.mes > 11) { PK.mes = 0; PK.ano++; }
+        return pkRenderData(ov, tipo === "month");
+      }
+      if (t.dataset.pkd) { pkSetValor(PK.alvo, t.dataset.pkd); return pkFechar(); }
+      if (t.dataset.pkm) { pkSetValor(PK.alvo, PK.ano + "-" + pad(Number(t.dataset.pkm) + 1)); return pkFechar(); }
+      if (t.dataset.pkh) { PK.h = Number(t.dataset.pkh); pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkRenderHora(ov); }
+      if (t.dataset.pkmi) { PK.m = Number(t.dataset.pkmi); pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkFechar(); }
+    };
+  }
+  function pkEhCampo(t) { return t && t.tagName === "INPUT" && (t.type === "date" || t.type === "time" || t.type === "month"); }
+  document.addEventListener("focusin", e => { if (pkEhCampo(e.target)) { const t = e.target; t.blur(); pkAbrir(t); } });
+  document.addEventListener("click", e => { if (pkEhCampo(e.target) && !document.getElementById("pk-ov")) { e.target.blur(); pkAbrir(e.target); } });
 
   // ---------- lembretes de compromissos ----------
   const AVISADOS = new Set();
