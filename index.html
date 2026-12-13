@@ -751,6 +751,25 @@
   .foco-start { background: var(--burgundy); color: #FFFFFF; border: none; border-radius: 999px; padding: 12px 30px; font-family: inherit; width: auto; font-size: 0.95rem; }
   .foco-reset { background: transparent; color: var(--burgundy); border: 1.5px solid var(--burgundy); border-radius: 999px; padding: 12px 22px; font-family: inherit; width: auto; }
   @media (max-width: 719px) { .foco-tempo { font-size: 3.6rem; } }
+  @media (min-width: 720px) {
+    .menu { position: sticky; top: 0; height: 100vh; align-self: flex-start; }
+    .conteudo { padding-top: 1.2rem !important; }
+    .app.menu-fechado .menu-cabeca { justify-content: center; }
+    .menu-toggle { width: 32px !important; height: 32px !important; }
+  }
+  .foco-pagina { min-height: calc(100vh - 2.5rem); display: flex; flex-direction: column; }
+  .foco-topo { min-height: calc(100vh - 2.5rem); display: flex; flex-direction: column; }
+  .foco-cabeca { flex-shrink: 0; }
+  .foco-visor { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 50vh; }
+  .foco-rotulo { display: block; color: #6B6259; letter-spacing: 0.08em; }
+  .foco-tempo { font-size: clamp(6rem, 24vw, 18rem) !important; }
+  .foco-historico { margin-top: 1.5rem; }
+  .hz-barras { display: flex; gap: 4px; align-items: flex-end; height: 110px; }
+  .hz-barra { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+  .hz-barra i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--burgundy); opacity: 0.6; }
+  .hz-barra i.zero { background: #EFECE6; opacity: 1; }
+  .hz-barra.pico i { opacity: 1; }
+  .hz-barra small { font-size: 8px; color: #6B6259; }
 </style>
 </head>
 <body>
@@ -1028,6 +1047,7 @@
       fo.onclick = tratarCliqueFoco;
       fo.onchange = tratarEntradaFoco;
       renderFoco();
+      carregarSessoes().then(() => renderFoco());
     } else if (secao.id === "estudos") {
       main.innerHTML = voltar + "<h2>Estudos</h2><div id='estudos'></div>";
       const es = document.getElementById("estudos");
@@ -1639,7 +1659,7 @@
     const temporizador = "<div class='bloco faixa faixa-tempo'><h3>Temporizador de estudo</h3><div class='tm-box'>" + htmlTmInner() + "</div></div>";
     const sessoesHtml = htmlSessoesDia(MD.dia);
     el.innerHTML = "<div class='md-layout'><div class='md-agenda'>" + naoEsqueco + agenda + "</div>" +
-      "<div class='md-col'>" + habitos + temporizador + sessoesHtml + revisoesHoje + caixa + "</div></div>";
+      "<div class='md-col'>" + habitos + revisoesHoje + caixa + "</div></div>";
 
     const rolagem = el.querySelector(".md-scroll");
     if (rolagem) {
@@ -2962,7 +2982,7 @@
         "<span class='es-numero'>" + d + "</span>" + (tDia ? "<small class='es-tempo'>" + tmHumano(tDia) + "</small>" : "") + conteudo + "</div>";
     }
     const rm = resumoMes(E.ano, E.mes);
-    const calendario = "<div class='bloco faixa faixa-tempo'><h3>Temporizador de estudo</h3><div class='tm-box'>" + htmlTmInner() + "</div></div>" + htmlSessoesDia(E.dia) + "<div class='bloco'><div class='nav'>" +
+    const calendario = "<div class='bloco'><div class='nav'>" +
       "<button class='icone' data-acao='es-nav' data-d='-1' aria-label='Mês anterior'>‹</button>" +
       "<strong>" + capitalizar(MESES[E.mes]) + " de " + E.ano + "</strong>" +
       "<button class='icone' data-acao='es-nav' data-d='1' aria-label='Próximo mês'>›</button></div>" +
@@ -4255,7 +4275,7 @@
 
 
   // ---------- Foco (Pomodoro ou cronômetro, conta para os estudos) ----------
-  const FC = { modo: "pomodoro", foco: 25, pausa: 5, ciclos: 4, ciclo: 1, fase: "foco", rodando: false, base: 0, inicio: 0, reg: 0, nome: "" };
+  const FC = { modo: "pomodoro", foco: 25, pausa: 5, ciclos: 4, ciclo: 1, fase: "foco", rodando: false, base: 0, inicio: 0, reg: 0, nome: "", inicioHora: null };
   function fcDuracao() { return (FC.fase === "foco" ? Number(FC.foco) : Number(FC.pausa)) * 60000; }
   function fcDecorrido() { return FC.base + (FC.rodando ? Date.now() - FC.inicio : 0); }
   function fcTexto() {
@@ -4267,27 +4287,61 @@
     const delta = dec - (FC.reg || 0);
     FC.reg = dec;
     if (FC.fase !== "foco" || delta < 30000) return;
-    const obj = { dataISO: hojeEstudo(), ms: Math.round(delta), metodo: "foco-" + FC.modo, metodoNome: FC.modo === "pomodoro" ? "Foco · Pomodoro" : "Foco · Cronômetro", fase: FC.nome || "Foco" };
+    const obj = { dataISO: hojeEstudo(), ms: Math.round(delta), metodo: "foco-" + FC.modo, metodoNome: FC.modo === "pomodoro" ? "Foco · Pomodoro" : "Foco · Cronômetro", fase: FC.nome || "Foco", hora: FC.inicioHora };
     colecao("sessoesEstudo").add(obj).then(ref => { ES.lista.push({ id: ref.id, ...obj }); atualizarSessoes(); }).catch(err => mostrarErro(err.message));
   }
   function fcZerar() { FC.rodando = false; FC.base = 0; FC.reg = 0; FC.fase = "foco"; FC.ciclo = 1; }
+  function fcGraficoHoras(titulo, valores, destaque) {
+    const max = Math.max(...valores.map(v => v.v), 1);
+    const barras = valores.map(v => {
+      const alt = v.v ? Math.max(6, Math.round(v.v / max * 90)) : 4;
+      return "<div class='hz-barra" + (v.h === destaque ? " pico" : "") + "' title='" + v.h + "h'><i class='" + (v.v ? "" : "zero") + "' style='height:" + alt + "px'></i><small>" + pad(v.h) + "</small></div>";
+    }).join("");
+    return "<div class='bloco'><h3>" + titulo + "</h3><div class='hz-barras'>" + barras + "</div></div>";
+  }
+  function htmlHistoricoFoco() {
+    const hoje = hojeEstudo();
+    const doDia = ES.lista.filter(x => x.dataISO === hoje);
+    const linhas = doDia.map(x => "<div class='es-linha'><span class='es-texto'><strong>" + tmHumano(x.ms) + "</strong><small>" + esc(x.fase || "Foco") + " · " + esc(x.metodoNome || x.metodo || "") + "</small></span></div>").join("") ||
+      "<p class='vazio'>Nenhum foco registrado hoje.</p>";
+    const horas = Array.from({ length: 24 }, (_, h) => ({ h: h, v: 0, n: 0 }));
+    ES.lista.forEach(x => { if (x.hora !== undefined && x.hora !== null) { const b = horas[x.hora]; b.v += Number(x.ms || 0); b.n += 1; } });
+    const estudo = horas.map(b => ({ h: b.h, v: b.v }));
+    const picoEstudo = estudo.reduce((a, b) => (b.v > a.v ? b : a), { h: 0, v: 0 });
+    const media = horas.map(b => ({ h: b.h, v: b.n ? b.v / b.n : 0 }));
+    const picoFoco = media.reduce((a, b) => (b.v > a.v ? b : a), { h: 0, v: 0 });
+    const visiveis = estudo.filter(b => b.v > 0);
+    const temHoras = visiveis.length > 0;
+    return "<div class='foco-historico'>" +
+      htmlResumoSemana(hoje) +
+      "<div class='bloco'><h3>Hoje</h3>" + linhas + "</div>" +
+      (temHoras
+        ? fcGraficoHoras("Horário mais estudado", estudo.slice(5, 24), picoEstudo.v ? picoEstudo.h : null) +
+          fcGraficoHoras("Horário de mais foco (média por sessão)", media.slice(5, 24), picoFoco.v ? picoFoco.h : null)
+        : "<div class='bloco'><p class='vazio'>Os gráficos por horário aparecem com as próximas sessões de foco.</p></div>") +
+      "</div>";
+  }
   function renderFoco() {
     const el = document.getElementById("foco");
     if (!el) return;
+    const ajustes = FC.modo === "pomodoro" && !FC.rodando ? "<div class='foco-ajustes'>" +
+      "<label>Foco (min)<input type='number' inputmode='numeric' data-campo='fc-foco' value='" + FC.foco + "'></label>" +
+      "<label>Pausa (min)<input type='number' inputmode='numeric' data-campo='fc-pausa' value='" + FC.pausa + "'></label>" +
+      "<label>Ciclos<input type='number' inputmode='numeric' data-campo='fc-ciclos' value='" + FC.ciclos + "'></label></div>" : "";
     const rotulo = FC.modo === "pomodoro" ? (FC.fase === "foco" ? "foco" : "pausa") + " · ciclo " + FC.ciclo + " de " + FC.ciclos : "tempo livre";
-    el.innerHTML = "<h2 class='foco-titulo'>Foco</h2><p class='foco-sub'>o tempo de foco conta para os seus estudos</p>" +
-      "<div class='foco-cartoes'>" +
-        "<button class='foco-cartao" + (FC.modo === "pomodoro" ? " ativo" : "") + "' data-acao='fc-modo' data-v='pomodoro'><strong>Pomodoro</strong><small>foco e pausa em ciclos</small></button>" +
-        "<button class='foco-cartao" + (FC.modo === "cronometro" ? " ativo" : "") + "' data-acao='fc-modo' data-v='cronometro'><strong>Cronômetro</strong><small>conta livre, você para quando quiser</small></button></div>" +
-      (FC.modo === "pomodoro" ? "<div class='foco-ajustes'>" +
-        "<label>Foco (min)<input type='number' inputmode='numeric' data-campo='fc-foco' value='" + FC.foco + "'></label>" +
-        "<label>Pausa (min)<input type='number' inputmode='numeric' data-campo='fc-pausa' value='" + FC.pausa + "'></label>" +
-        "<label>Ciclos<input type='number' inputmode='numeric' data-campo='fc-ciclos' value='" + FC.ciclos + "'></label></div>" : "") +
-      "<div class='foco-visor'><small>" + rotulo + "</small><strong class='foco-tempo'>" + fcTexto() + "</strong></div>" +
+    el.innerHTML = "<div class='foco-pagina'>" +
+      "<div class='foco-topo'><div class='foco-cabeca'><h2 class='foco-titulo'>Foco</h2>" +
+        "<div class='foco-cartoes'>" +
+          "<button class='foco-cartao" + (FC.modo === "pomodoro" ? " ativo" : "") + "' data-acao='fc-modo' data-v='pomodoro'><strong>Pomodoro</strong><small>foco e pausa em ciclos</small></button>" +
+          "<button class='foco-cartao" + (FC.modo === "cronometro" ? " ativo" : "") + "' data-acao='fc-modo' data-v='cronometro'><strong>Cronômetro</strong><small>conta livre</small></button></div>" +
+        ajustes + "</div>" +
+      "<div class='foco-visor'><small class='foco-rotulo'>" + rotulo + "</small><strong class='foco-tempo'>" + fcTexto() + "</strong></div>" +
       "<input class='foco-nome' placeholder='O que você está fazendo agora?' data-campo='fc-nome' value='" + esc(FC.nome) + "'>" +
       "<div class='foco-botoes'><button class='foco-start' data-acao='fc-toggle'>" + (FC.rodando ? "pausar" : "começar") + "</button>" +
-      "<button class='foco-reset' data-acao='fc-reset'>reiniciar</button></div>";
+      "<button class='foco-reset' data-acao='fc-reset'>reiniciar</button></div></div>" +
+      htmlHistoricoFoco() + "</div>";
   }
+
   function fcTick() {
     if (!FC.rodando) return;
     const t = document.querySelector(".foco-tempo");
@@ -4314,7 +4368,7 @@
       FC.modo = el.dataset.v; fcZerar(); renderFoco();
     } else if (a === "fc-toggle") {
       if (FC.rodando) { fcRegistrar(); FC.base = fcDecorrido(); FC.rodando = false; }
-      else { FC.inicio = Date.now(); FC.rodando = true; }
+      else { FC.inicio = Date.now(); FC.rodando = true; FC.inicioHora = new Date().getHours(); }
       renderFoco();
     } else if (a === "fc-reset") {
       fcRegistrar(); fcZerar(); renderFoco();
