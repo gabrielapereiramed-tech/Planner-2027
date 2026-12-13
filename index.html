@@ -712,6 +712,45 @@
   .pk-col { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .pk-rodape { display: flex; justify-content: flex-end; margin-top: 10px; }
   .pk-btn { border: 1.5px solid var(--burgundy); background: #FFFFFF; color: var(--burgundy); border-radius: 999px; padding: 6px 14px; font-family: inherit; width: auto; }
+  /* Menu em duas posições (tablet e computador): aberto com nomes, fechado só com bolinhas */
+  @media (min-width: 720px) {
+    .menu { background: var(--burgundy) !important; width: 190px; padding: 1rem 0.6rem; transition: width 0.2s ease; overflow: hidden; }
+    .menu-cabeca { display: flex; align-items: center; gap: 0.5rem; }
+    .menu-toggle { width: 36px !important; height: 36px; border-radius: 50%; border: none; background: rgba(255,255,255,0.18); color: #FFFFFF; font-size: 16px; padding: 0; flex-shrink: 0; }
+    .menu .menu-topo { color: #FFFFFF !important; font-size: 1.05rem; padding: 0; margin: 0; white-space: nowrap; }
+    .menu .item { background: transparent !important; color: #FFFFFF !important; border: none !important; box-shadow: none !important; border-radius: 999px; padding: 0.3rem 0.5rem; gap: 0.6rem; white-space: nowrap; }
+    .menu .item svg { width: 18px; height: 18px; padding: 7px; box-sizing: content-box; border-radius: 50%; background: rgba(255,255,255,0.16); }
+    .menu .item.ativo { background: rgba(255,255,255,0.22) !important; box-shadow: none !important; }
+    .menu .item.sair { color: #FFFFFF !important; border: 1.5px solid rgba(255,255,255,0.7) !important; background: transparent !important; justify-content: center; }
+    .app.menu-fechado .menu { width: 66px; padding: 1rem 0.5rem; }
+    .app.menu-fechado .menu-topo { display: none; }
+    .app.menu-fechado .item span { display: none; }
+    .app.menu-fechado .item { justify-content: center; padding: 0.25rem; }
+    .app.menu-fechado .item.sair { font-size: 0; }
+    .app.menu-fechado .item.sair::before { content: "⎋"; font-size: 14px; }
+  }
+  @media (max-width: 719px) {
+    .menu-cabeca { display: none; }
+    .menu-toggle { display: none; }
+  }
+  /* Foco: tempo grande, calmo, com as cores do planner */
+  .foco-titulo { margin: 0; }
+  .foco-sub { color: #6B6259; font-size: 0.85rem; margin: 2px 0 14px; }
+  .foco-cartoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .foco-cartao { border: 1.5px solid #E7E5E4; border-radius: 18px; background: #FFFFFF; padding: 14px; text-align: left; font-family: inherit; width: auto; color: #2B2420; }
+  .foco-cartao strong { display: block; font-family: Georgia, serif; font-style: italic; font-size: 1.1rem; font-weight: 400; }
+  .foco-cartao small { color: #6B6259; font-size: 0.75rem; }
+  .foco-cartao.ativo { border-color: var(--burgundy); box-shadow: inset 0 0 0 1px var(--burgundy); }
+  .foco-ajustes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; font-size: 0.8rem; color: #6B6259; }
+  .foco-ajustes input { margin-top: 4px; }
+  .foco-visor { text-align: center; padding: 26px 10px 10px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E7E5E4; }
+  .foco-visor small { color: #6B6259; letter-spacing: 0.08em; text-transform: lowercase; }
+  .foco-tempo { display: block; font-family: Georgia, serif; font-style: italic; font-size: 5rem; font-weight: 400; color: #2B2420; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .foco-nome { margin: 14px 0 8px; text-align: center; font-family: Georgia, serif; font-style: italic; }
+  .foco-botoes { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .foco-start { background: var(--burgundy); color: #FFFFFF; border: none; border-radius: 999px; padding: 12px 30px; font-family: inherit; width: auto; font-size: 0.95rem; }
+  .foco-reset { background: transparent; color: var(--burgundy); border: 1.5px solid var(--burgundy); border-radius: 999px; padding: 12px 22px; font-family: inherit; width: auto; }
+  @media (max-width: 719px) { .foco-tempo { font-size: 3.6rem; } }
 </style>
 </head>
 <body>
@@ -771,6 +810,7 @@
   ICONES.lixeira = svg('<path d="M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7"/>');
 
   ICONES.bolsa = svg('<path d="M5 8 H19 L20 21 H4 Z"/><path d="M9 8 V6 Q9 3 12 3 Q15 3 15 6 V8"/>');
+  ICONES.relogio = svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9.5 2.5h5"/>');
   ICONES.novelo = svg('<circle cx="12" cy="12" r="8"/><path d="M5.5 8.5 Q12 4 18.5 8.5"/><path d="M4.5 13 Q12 20 19.5 13"/><path d="M8 4.8 Q12 12 16.5 19.2"/>');
   ICONES.sino = svg('<path d="M6 16 V11 a6 6 0 0 1 12 0 V16 L19.5 18 H4.5 Z"/><path d="M10 20.5 a2 2 0 0 0 4 0"/>');
 
@@ -779,6 +819,7 @@
     { id: "bora", nome: "Meu Dia", icone: ICONES.estrela },
     { id: "pessoal", nome: "Habit Tracker", icone: ICONES.coracao },
     { id: "estudos", nome: "Estudos", icone: ICONES.livro },
+    { id: "foco", nome: "Foco", icone: ICONES.relogio },
     { id: "treinos", nome: "Treinos", icone: ICONES.halter },
     { id: "financeiro", nome: "Financeiro", icone: ICONES.dinheiro },
     { id: "trabalho", nome: "It's Crochet", icone: ICONES.bolsa },
@@ -931,8 +972,9 @@
     const app = document.getElementById("app");
     const menu = document.getElementById("menu");
     app.className = "app";
+    if (localStorage.getItem("menuFechado") === "1") app.classList.add("menu-fechado");
     menu.innerHTML =
-      "<div class='menu-topo'>Planner 2027</div>" +
+      "<div class='menu-cabeca'><button class='menu-toggle' id='menu-toggle' aria-label='Abrir ou fechar menu'>☰</button><div class='menu-topo'>Planner 2027</div></div>" +
       SECOES.map(s =>
         "<button class='item" + (s.id === secaoAtual ? " ativo" : "") + "' data-id='" + s.id + "'>" +
           s.icone + "<span>" + s.nome + "</span>" +
@@ -941,6 +983,11 @@
       "<button class='item sair' id='sair'>Sair</button>";
     menu.querySelectorAll("button[data-id]").forEach(b => b.onclick = () => irPara(b.dataset.id));
     document.getElementById("sair").onclick = () => { soltarTela(); auth.signOut(); };
+    document.getElementById("menu-toggle").onclick = () => {
+      const ap = document.getElementById("app");
+      ap.classList.toggle("menu-fechado");
+      localStorage.setItem("menuFechado", ap.classList.contains("menu-fechado") ? "1" : "0");
+    };
   }
 
   function desenharMain() {
@@ -975,6 +1022,12 @@
       md.onchange = tratarEntradaGeral;
       renderMeuDia();
       Promise.all([carregarNaoEsquecer(), carregarCaixa(), carregarLembretes(), carregarEstudos()]).then(() => renderMeuDia());
+    } else if (secao.id === "foco") {
+      main.innerHTML = voltar + "<div id='foco'></div>";
+      const fo = document.getElementById("foco");
+      fo.onclick = tratarCliqueFoco;
+      fo.onchange = tratarEntradaFoco;
+      renderFoco();
     } else if (secao.id === "estudos") {
       main.innerHTML = voltar + "<h2>Estudos</h2><div id='estudos'></div>";
       const es = document.getElementById("estudos");
@@ -4199,6 +4252,84 @@
   function pkEhCampo(t) { return t && t.tagName === "INPUT" && (t.type === "date" || t.type === "time" || t.type === "month"); }
   document.addEventListener("focusin", e => { if (pkEhCampo(e.target)) { const t = e.target; t.blur(); pkAbrir(t); } });
   document.addEventListener("click", e => { if (pkEhCampo(e.target) && !document.getElementById("pk-ov")) { e.target.blur(); pkAbrir(e.target); } });
+
+
+  // ---------- Foco (Pomodoro ou cronômetro, conta para os estudos) ----------
+  const FC = { modo: "pomodoro", foco: 25, pausa: 5, ciclos: 4, ciclo: 1, fase: "foco", rodando: false, base: 0, inicio: 0, reg: 0, nome: "" };
+  function fcDuracao() { return (FC.fase === "foco" ? Number(FC.foco) : Number(FC.pausa)) * 60000; }
+  function fcDecorrido() { return FC.base + (FC.rodando ? Date.now() - FC.inicio : 0); }
+  function fcTexto() {
+    const dec = fcDecorrido();
+    return FC.modo === "cronometro" ? tmFormat(dec) : tmFormat(fcDuracao() - dec);
+  }
+  function fcRegistrar() {
+    const dec = fcDecorrido();
+    const delta = dec - (FC.reg || 0);
+    FC.reg = dec;
+    if (FC.fase !== "foco" || delta < 30000) return;
+    const obj = { dataISO: hojeEstudo(), ms: Math.round(delta), metodo: "foco-" + FC.modo, metodoNome: FC.modo === "pomodoro" ? "Foco · Pomodoro" : "Foco · Cronômetro", fase: FC.nome || "Foco" };
+    colecao("sessoesEstudo").add(obj).then(ref => { ES.lista.push({ id: ref.id, ...obj }); atualizarSessoes(); }).catch(err => mostrarErro(err.message));
+  }
+  function fcZerar() { FC.rodando = false; FC.base = 0; FC.reg = 0; FC.fase = "foco"; FC.ciclo = 1; }
+  function renderFoco() {
+    const el = document.getElementById("foco");
+    if (!el) return;
+    const rotulo = FC.modo === "pomodoro" ? (FC.fase === "foco" ? "foco" : "pausa") + " · ciclo " + FC.ciclo + " de " + FC.ciclos : "tempo livre";
+    el.innerHTML = "<h2 class='foco-titulo'>Foco</h2><p class='foco-sub'>o tempo de foco conta para os seus estudos</p>" +
+      "<div class='foco-cartoes'>" +
+        "<button class='foco-cartao" + (FC.modo === "pomodoro" ? " ativo" : "") + "' data-acao='fc-modo' data-v='pomodoro'><strong>Pomodoro</strong><small>foco e pausa em ciclos</small></button>" +
+        "<button class='foco-cartao" + (FC.modo === "cronometro" ? " ativo" : "") + "' data-acao='fc-modo' data-v='cronometro'><strong>Cronômetro</strong><small>conta livre, você para quando quiser</small></button></div>" +
+      (FC.modo === "pomodoro" ? "<div class='foco-ajustes'>" +
+        "<label>Foco (min)<input type='number' inputmode='numeric' data-campo='fc-foco' value='" + FC.foco + "'></label>" +
+        "<label>Pausa (min)<input type='number' inputmode='numeric' data-campo='fc-pausa' value='" + FC.pausa + "'></label>" +
+        "<label>Ciclos<input type='number' inputmode='numeric' data-campo='fc-ciclos' value='" + FC.ciclos + "'></label></div>" : "") +
+      "<div class='foco-visor'><small>" + rotulo + "</small><strong class='foco-tempo'>" + fcTexto() + "</strong></div>" +
+      "<input class='foco-nome' placeholder='O que você está fazendo agora?' data-campo='fc-nome' value='" + esc(FC.nome) + "'>" +
+      "<div class='foco-botoes'><button class='foco-start' data-acao='fc-toggle'>" + (FC.rodando ? "pausar" : "começar") + "</button>" +
+      "<button class='foco-reset' data-acao='fc-reset'>reiniciar</button></div>";
+  }
+  function fcTick() {
+    if (!FC.rodando) return;
+    const t = document.querySelector(".foco-tempo");
+    if (t) t.textContent = fcTexto();
+    if (FC.modo === "pomodoro" && fcDecorrido() >= fcDuracao()) {
+      fcRegistrar();
+      FC.rodando = false; FC.base = 0; FC.reg = 0;
+      if (FC.fase === "foco") {
+        if (FC.ciclo >= FC.ciclos) { fcZerar(); }
+        else { FC.fase = "pausa"; }
+      } else {
+        FC.fase = "foco"; FC.ciclo++;
+      }
+      renderFoco();
+    }
+  }
+  setInterval(fcTick, 1000);
+  function tratarCliqueFoco(e) {
+    const el = e.target.closest("[data-acao^='fc-']");
+    if (!el) return;
+    const a = el.dataset.acao;
+    if (a === "fc-modo") {
+      if (FC.rodando) return;
+      FC.modo = el.dataset.v; fcZerar(); renderFoco();
+    } else if (a === "fc-toggle") {
+      if (FC.rodando) { fcRegistrar(); FC.base = fcDecorrido(); FC.rodando = false; }
+      else { FC.inicio = Date.now(); FC.rodando = true; }
+      renderFoco();
+    } else if (a === "fc-reset") {
+      fcRegistrar(); fcZerar(); renderFoco();
+    }
+  }
+  function tratarEntradaFoco(e) {
+    const c = e.target.dataset && e.target.dataset.campo;
+    if (!c) return;
+    if (c === "fc-nome") FC.nome = e.target.value;
+    if (FC.rodando) return;
+    if (c === "fc-foco") FC.foco = Math.max(1, Number(e.target.value) || 25);
+    if (c === "fc-pausa") FC.pausa = Math.max(1, Number(e.target.value) || 5);
+    if (c === "fc-ciclos") FC.ciclos = Math.max(1, Number(e.target.value) || 4);
+    if (c !== "fc-nome" && e.type === "change") renderFoco();
+  }
 
   // ---------- lembretes de compromissos ----------
   const AVISADOS = new Set();
