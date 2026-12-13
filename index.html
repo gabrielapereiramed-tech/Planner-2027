@@ -773,6 +773,11 @@
   #geral .cal-dia { border: none !important; border-radius: 8px; background: transparent; }
   #geral .cal-dia.hoje { border-radius: 50% !important; background: var(--burgundy) !important; color: #FFFFFF !important; border: none !important; }
   .ht-leg { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; margin: 3px 0; }
+  .cal-cab { color: var(--burgundy) !important; font-weight: 600; }
+  .ht-nomes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .ht-leg { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; border-bottom: 1.5px solid var(--burgundy); padding: 4px 2px; }
+  main h2, .app main h2 { font-family: Georgia, serif !important; font-style: italic; font-weight: 400 !important; }
+  .fin-card strong, .rev-resumo strong { font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: 1.25rem; }
 </style>
 </head>
 <body>
@@ -1463,7 +1468,7 @@
         "<button class='icone' data-acao='tr-nav' data-d='-1' aria-label='Mês anterior'>‹</button>" +
         "<strong>" + capitalizar(MESES[HT.mes]) + " de " + HT.ano + "</strong>" +
         "<button class='icone' data-acao='tr-nav' data-d='1' aria-label='Próximo mês'>›</button></div>" +
-      (k ? "<div class='ht-duas'><div>" + "<svg viewBox='0 0 380 380' width='100%' style='display:block;margin:4px auto'>" + fatias + rotulos + "</svg>" + H.lista.map(h => "<div class='ht-leg'><span class='swatch' style='background:" + h.cor + "'></span>" + esc(h.nome) + "</div>").join("") + "</div>" +
+      (k ? "<div class='ht-duas'><div class='ht-nomes'>" + H.lista.map(h => "<div class='ht-leg'><span class='swatch' style='background:" + h.cor + "'></span>" + esc(h.nome) + "</div>").join("") + "</div><div>" + "<svg viewBox='0 0 380 380' width='100%' style='display:block;margin:4px auto'>" + fatias + rotulos + "</svg></div>" +
            "<div><p class='ht-resumo'>Semana atual x anterior</p>" +
            "<div class='hab-lista'>" + barras + "</div></div></div>"
          : "<p class='vazio'>Nenhum hábito cadastrado ainda. Toque no lápis para adicionar.</p>") +
