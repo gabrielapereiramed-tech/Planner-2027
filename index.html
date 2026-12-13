@@ -789,6 +789,8 @@
   .mt-range { width: 100%; accent-color: var(--burgundy); }
   .mt-peso { width: 70px !important; }
   .mt-card svg, .mt-det-topo svg { flex-shrink: 0; }
+  .mt-card[data-pausada] { opacity: 0.7; }
+  .mt-detalhe textarea, .bloco textarea { min-height: 60px; }
 </style>
 </head>
 <body>
@@ -4429,9 +4431,15 @@
   const MT_MODOS = { tarefas: "Por tarefas", valor: "Por valor", etapas: "Por etapas", manual: "Manual" };
 
   async function carregarMetas() {
-    const snap = await colecao("metas").get();
+    const [snap, rs] = await Promise.all([colecao("metas").get(), colecao("metasRevisoes").get()]);
     MT.lista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    MT.revisoes = rs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.dataISO).localeCompare(String(a.dataISO)));
   }
+  const MT_ANO = new Date().getFullYear();
+  const MT_TRIS = ["T1", "T2", "T3", "T4"];
+  function mtTrimestreAtual() { return "T" + (Math.floor(new Date().getMonth() / 3) + 1); }
+  function mtSemanaAtual() { return hojeEstudo(); }
+  function mtPrioritarias() { return MT.lista.filter(m => m.prioridade); }
   function mtPercentual(m) {
     if (m.modo === "tarefas") { const t = (m.passos || []); return t.length ? Math.round(t.filter(x => x.feito).length / t.length * 100) : 0; }
     if (m.modo === "etapas") { const t = (m.passos || []); const total = t.reduce((a, x) => a + (Number(x.peso) || 0), 0); const feito = t.filter(x => x.feito).reduce((a, x) => a + (Number(x.peso) || 0), 0); return total ? Math.round(feito / total * 100) : 0; }
@@ -4452,7 +4460,7 @@
     const cards = MT.lista.map(m => {
       const p = mtPercentual(m);
       return "<div class='mt-card' data-acao='mt-abrir' data-id='" + m.id + "' style='border-top:6px solid " + (m.cor || "#770523") + "'>" +
-        "<div class='mt-card-txt'><strong>" + esc(m.nome) + "</strong><small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + " · " + MT_MODOS[m.modo] + "</small></div>" +
+        "<div class='mt-card-txt'><strong>" + (m.prioridade ? "★ " : "") + esc(m.nome) + "</strong><small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + " · " + MT_MODOS[m.modo] + (m.pausa ? " · pausada" : "") + "</small></div>" +
         mtAnel(p, m.cor || "#770523") + "</div>";
     }).join("");
     const form = MT.novo ? "<div class='ag-form'><h3>Nova meta</h3>" +
@@ -4463,7 +4471,18 @@
       (MT.novo.modo === "valor" ? "<input type='number' inputmode='decimal' placeholder='Valor da meta (R$)' data-campo='mt-alvo' value='" + (MT.novo.alvo || "") + "'>" : "") +
       "<label>Cor da meta</label>" + htmlSeletorCor("mt", MT.novo.cor, null) +
       "<div class='centro'><button class='secundario' data-acao='mt-cancelar'>Cancelar</button><button class='grande' data-acao='mt-salvar'>Salvar</button></div></div>" : "";
+    const conquistas = MT.lista.filter(m => m.concluidaEm).sort((a, b) => String(b.concluidaEm).localeCompare(String(a.concluidaEm)))
+      .map(m => "<div class='es-linha'><span class='es-texto'><strong>🏆 " + esc(m.nome) + "</strong><small>" + dataCurta(m.concluidaEm) + (m.frase ? " · " + esc(m.frase) : "") + "</small></span></div>").join("");
+    const ultima = (MT.revisoes || [])[0];
+    const revisaoDomingo = "<div class='bloco'><h3>Revisão rápida da semana</h3>" +
+      (ultima ? "<small class='vazio' style='text-align:left;display:block'>Última: " + dataCurta(ultima.dataISO) + "</small>" : "") +
+      "<textarea placeholder='O que avançou?' data-campo='mr-avancou'></textarea>" +
+      "<textarea placeholder='O que travou?' data-campo='mr-travou'></textarea>" +
+      "<textarea placeholder='O que muda na próxima semana?' data-campo='mr-muda'></textarea>" +
+      "<div class='centro'><button class='chip-acao ok' data-acao='mr-salvar'>Salvar revisão</button></div></div>";
     el.innerHTML = "<div class='metas-cabeca'><h2>Metas</h2><button class='add-bordo-sm' data-acao='mt-novo' aria-label='Nova meta'>+</button></div>" +
+      revisaoDomingo +
+      (conquistas ? "<div class='bloco'><h3>Conquistas</h3>" + conquistas + "</div>" : "") +
       form + "<div class='mt-grade'>" + (cards || "<p class='vazio'>Nenhuma meta ainda. Toque em + para criar.</p>") + "</div>";
   }
   function renderMetaDetalhe(el) {
@@ -4492,10 +4511,36 @@
       "<div class='mt-detalhe' style='border-top:6px solid " + cor + "'>" +
         "<div class='mt-det-topo'>" + mtAnel(p, cor) + "<div><h2 class='mt-det-nome'>" + esc(m.nome) + "</h2><small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + "</small></div></div>" +
         "<div class='es-chips'>" + Object.keys(MT_MODOS).map(k => "<button class='chip-acao" + (m.modo === k ? " ruim" : "") + "' data-acao='mt-modo' data-v='" + k + "'>" + MT_MODOS[k] + "</button>").join("") + "</div>" +
-      "</div>" + corpo +
+      "</div>" +
+      "<div class='es-chips'><button class='chip-acao" + (m.prioridade ? " ok" : "") + "' data-acao='mt-prioridade'>" + (m.prioridade ? "★ Prioridade" : "Marcar prioridade") + "</button>" +
+      (m.pausa ? "<button class='chip-acao' data-acao='mt-retomar'>Retomar (pausada: " + esc(m.pausa.motivo || "") + ")</button>" : "<button class='chip-acao' data-acao='mt-pausar'>Pausar</button>") +
+      (m.concluidaEm ? "" : "<button class='chip-acao' data-acao='mt-concluir'>Concluir meta</button>") + "</div>" +
+      "<div class='es-chips'>" + [["semana", "Por semana"], ["trimestre", "Por trimestre"], ["ambos", "Trimestre + semana"]].map(([v, n]) => "<button class='chip-acao" + ((m.org || "trimestre") === v ? " ruim" : "") + "' data-acao='mt-org' data-v='" + v + "'>" + n + "</button>").join("") + "</div>" +
+      mtPlanejamento(m) + corpo +
       "<div class='bloco'><h3>Notas</h3><textarea placeholder='O que aprendeu, o que travou, o que mudar' data-campo='mt-notas'>" + esc(m.notas || "") + "</textarea></div>" +
       "<div class='centro'><button class='secundario' data-acao='mt-excluir'>Excluir meta</button></div>";
   }
+  function mtPlanejamento(m) {
+    const org = m.org || "trimestre";
+    let h = "";
+    if (org === "trimestre" || org === "ambos") {
+      const tri = MT_TRIS.map(t => "<button class='chip-acao" + (t === (MT.tri || mtTrimestreAtual()) ? " ruim" : "") + "' data-acao='mt-tri' data-v='" + t + "'>" + t + "</button>").join("");
+      const sel = MT.tri || mtTrimestreAtual();
+      const etapas = ((m.trimestres || {})[sel] || []);
+      h += "<div class='bloco'><h3>Trimestres de " + MT_ANO + "</h3><div class='es-chips'>" + tri + "</div>" +
+        etapas.map((x, i) => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='mt-etapa-toggle' data-tri='" + sel + "' data-i='" + i + "'>" + (x.feito ? "✓" : "") + "</button><span class='ck-texto'>" + esc(x.texto) + "</span><button class='excluir' data-acao='mt-etapa-del' data-tri='" + sel + "' data-i='" + i + "'>×</button></div>").join("") +
+        "<div class='ag-linha' style='margin-top:8px'><input placeholder='O que fazer neste trimestre' data-campo='mt-etapa-nova' data-tri='" + sel + "'><button class='chip-acao ok' data-acao='mt-etapa-add' data-tri='" + sel + "'>Adicionar</button></div></div>";
+    }
+    if (org === "semana" || org === "ambos") {
+      const chave = mtSemanaAtual();
+      const etapas = ((m.semanas || {})[chave] || []);
+      h += "<div class='bloco'><h3>Esta semana</h3>" +
+        etapas.map((x, i) => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='mt-semana-toggle' data-i='" + i + "'>" + (x.feito ? "✓" : "") + "</button><span class='ck-texto'>" + esc(x.texto) + "</span><button class='excluir' data-acao='mt-semana-del' data-i='" + i + "'>×</button></div>").join("") +
+        "<div class='ag-linha' style='margin-top:8px'><input placeholder='O que fazer nesta semana' data-campo='mt-semana-nova'><button class='chip-acao ok' data-acao='mt-semana-add'>Adicionar</button></div></div>";
+    }
+    return h;
+  }
+
   async function mtSalvarCampos(id, campos) {
     const m = MT.lista.find(x => x.id === id);
     if (m) Object.assign(m, campos);
@@ -4535,6 +4580,49 @@
         const n = Number(String((v && v.value) || "").replace(",", "."));
         if (!n || n <= 0) { mostrarErro("Digite um valor maior que zero."); return; }
         await mtSalvarCampos(m.id, { guardado: (Number(m.guardado) || 0) + n }); renderMetas();
+      }
+      else if (a === "mr-salvar") {
+        const v = n => (document.querySelector("[data-campo='" + n + "']") || {}).value || "";
+        const obj = { dataISO: hojeEstudo(), avancou: v("mr-avancou").trim(), travou: v("mr-travou").trim(), muda: v("mr-muda").trim() };
+        if (!obj.avancou && !obj.travou && !obj.muda) { mostrarErro("Escreva ao menos uma resposta."); return; }
+        const ref = await colecao("metasRevisoes").add(obj);
+        MT.revisoes = [{ id: ref.id, ...obj }].concat(MT.revisoes || []);
+        renderMetas();
+      }
+      else if (a === "mt-org") { await mtSalvarCampos(MT.abertaId, { org: el.dataset.v }); renderMetas(); }
+      else if (a === "mt-tri") { MT.tri = el.dataset.v; renderMetas(); }
+      else if (a === "mt-etapa-add" || a === "mt-semana-add") {
+        const m = MT.lista.find(x => x.id === MT.abertaId);
+        const campo = a === "mt-etapa-add" ? "[data-campo='mt-etapa-nova']" : "[data-campo='mt-semana-nova']";
+        const v = ((document.querySelector(campo) || {}).value || "").trim();
+        if (!v) { mostrarErro("Escreva a etapa."); return; }
+        if (a === "mt-etapa-add") { m.trimestres = m.trimestres || {}; m.trimestres[el.dataset.tri] = (m.trimestres[el.dataset.tri] || []).concat([{ texto: v, feito: false }]); await mtSalvarCampos(m.id, { trimestres: m.trimestres }); }
+        else { const k = mtSemanaAtual(); m.semanas = m.semanas || {}; m.semanas[k] = (m.semanas[k] || []).concat([{ texto: v, feito: false }]); await mtSalvarCampos(m.id, { semanas: m.semanas }); }
+        renderMetas();
+      }
+      else if (a === "mt-etapa-toggle" || a === "mt-etapa-del" || a === "mt-semana-toggle" || a === "mt-semana-del") {
+        const m = MT.lista.find(x => x.id === MT.abertaId);
+        const i = Number(el.dataset.i);
+        const lista = a.startsWith("mt-etapa") ? (m.trimestres[el.dataset.tri] || []) : (m.semanas[mtSemanaAtual()] || []);
+        if (a.endsWith("-toggle")) lista[i].feito = !lista[i].feito; else lista.splice(i, 1);
+        await mtSalvarCampos(m.id, a.startsWith("mt-etapa") ? { trimestres: m.trimestres } : { semanas: m.semanas });
+        renderMetas();
+      }
+      else if (a === "mt-prioridade") {
+        const m = MT.lista.find(x => x.id === MT.abertaId);
+        if (!m.prioridade && mtPrioritarias().length >= 3) { mostrarErro("Já são três prioridades. Tire uma antes."); return; }
+        await mtSalvarCampos(m.id, { prioridade: !m.prioridade }); renderMetas();
+      }
+      else if (a === "mt-pausar") {
+        const motivo = prompt("Por que está pausando esta meta?") || "";
+        const m = MT.lista.find(x => x.id === MT.abertaId);
+        await mtSalvarCampos(m.id, { pausa: { motivo: motivo.trim(), desde: hojeEstudo() } }); renderMetas();
+      }
+      else if (a === "mt-retomar") { const m = MT.lista.find(x => x.id === MT.abertaId); await mtSalvarCampos(m.id, { pausa: null }); renderMetas(); }
+      else if (a === "mt-concluir") {
+        const frase = prompt("Uma frase sobre essa conquista (opcional)") || "";
+        const m = MT.lista.find(x => x.id === MT.abertaId);
+        await mtSalvarCampos(m.id, { concluidaEm: hojeEstudo(), frase: frase.trim(), prioridade: false }); renderMetas();
       }
       else if (a === "mt-excluir") {
         if (!(await confirmar("Excluir esta meta?"))) return;
