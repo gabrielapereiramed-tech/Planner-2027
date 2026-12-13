@@ -770,6 +770,9 @@
   .hz-barra i.zero { background: #EFECE6; opacity: 1; }
   .hz-barra.pico i { opacity: 1; }
   .hz-barra small { font-size: 8px; color: #6B6259; }
+  #geral .cal-dia { border: none !important; border-radius: 8px; background: transparent; }
+  #geral .cal-dia.hoje { border-radius: 50% !important; background: var(--burgundy) !important; color: #FFFFFF !important; border: none !important; }
+  .ht-leg { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; margin: 3px 0; }
 </style>
 </head>
 <body>
@@ -1460,7 +1463,7 @@
         "<button class='icone' data-acao='tr-nav' data-d='-1' aria-label='Mês anterior'>‹</button>" +
         "<strong>" + capitalizar(MESES[HT.mes]) + " de " + HT.ano + "</strong>" +
         "<button class='icone' data-acao='tr-nav' data-d='1' aria-label='Próximo mês'>›</button></div>" +
-      (k ? "<div class='ht-duas'><div>" + "<svg viewBox='0 0 380 380' width='100%' style='display:block;margin:4px auto'>" + fatias + rotulos + "</svg></div>" +
+      (k ? "<div class='ht-duas'><div>" + "<svg viewBox='0 0 380 380' width='100%' style='display:block;margin:4px auto'>" + fatias + rotulos + "</svg>" + H.lista.map(h => "<div class='ht-leg'><span class='swatch' style='background:" + h.cor + "'></span>" + esc(h.nome) + "</div>").join("") + "</div>" +
            "<div><p class='ht-resumo'>Semana atual x anterior</p>" +
            "<div class='hab-lista'>" + barras + "</div></div></div>"
          : "<p class='vazio'>Nenhum hábito cadastrado ainda. Toque no lápis para adicionar.</p>") +
@@ -2876,7 +2879,7 @@
     const abas = [["cal", "Geral"], ["revisoes", "Revisões"], ["materias", "Matérias"], ["projetos", "Projetos"], ["config", "Semestre"]].map(([v, n]) =>
       "<button class='aba" + (E.tab === v ? " ativo" : "") + "' data-acao='es-tab' data-v='" + v + "'>" + n + "</button>").join("");
     const corpo = E.tab === "config" ? htmlConfigSemestre() : (E.tab === "materias" ? htmlMaterias() : (E.tab === "revisoes" ? htmlRevisoes() : (E.tab === "projetos" ? htmlProjetos() : htmlCalEstudos())));
-    el.innerHTML = (E.dataTeste ? "<div class='banner-teste'>Modo de teste · o app age como se hoje fosse " + dataCurta(E.dataTeste) + "</div>" : "") + "<div class='abas'>" + abas + "</div>" + corpo;
+    el.innerHTML = "<div class='abas'>" + abas + "</div>" + corpo;
   }
 
   function htmlModoTeste() {
@@ -2897,7 +2900,7 @@
       "<button class='chip" + ((s.periodos || []).includes(v) ? " ativo" : "") + "' data-acao='es-periodo' data-v='" + v + "'>" + n + "</button>").join("");
     const mats = E.materias.map(m =>
       "<div class='tipo-chip'><span class='swatch' style='background:" + m.cor + "'></span>" + esc(m.nome) + "<button data-acao='es-mat-del' data-id='" + m.id + "' aria-label='Excluir'>×</button></div>").join("") || "<p class='vazio'>Nenhuma matéria cadastrada.</p>";
-    return htmlModoTeste() + "<div class='bloco'><h3>Semestre</h3>" +
+    return "<div class='bloco'><h3>Semestre</h3>" +
       "<label>Início</label><input type='date' data-campo='es-inicio' value='" + (s.inicio || "") + "'>" +
       "<label>Término</label><input type='date' data-campo='es-fim' value='" + (s.fim || "") + "'>" +
       "<label>Dias com aula</label><div class='chips'>" + diasChips("diasAula") + "</div>" +
@@ -2905,10 +2908,7 @@
       "<label>Dias preferidos para estudar</label><div class='chips'>" + diasChips("diasPreferidos") + "</div>" +
       "<label>Dias de carga leve</label><div class='chips'>" + diasChips("diasLeves") + "</div>" +
       "<div class='centro'><button class='grande' data-acao='es-salvar-sem'>Salvar semestre</button></div></div>" +
-      "<div class='bloco'><h3>Matérias</h3>" + mats +
-      "<div class='ag-linha' style='margin-top:10px'><input placeholder='Nova matéria' data-campo='es-mat-nome' value='" + esc(E.novaMat.nome) + "'>" +
-      htmlSeletorCor("es-mat", E.novaMat.cor, null) + "</div>" +
-      "<div class='centro'><button class='secundario' data-acao='es-mat-add'>Adicionar matéria</button></div></div>";
+      "";
   }
 
   function formAulaDe(x) {
@@ -3022,7 +3022,19 @@
       (E.form ? htmlFormEstudos() : "");
   }
 
+  function htmlFormMateria() {
+    return "<div class='bloco'><h3>Matérias</h3>" +
+      E.materias.map(m => "<div class='tipo-chip'><span class='swatch' style='background:" + m.cor + "'></span>" + esc(m.nome) + "<button data-acao='es-mat-del' data-id='" + m.id + "' aria-label='Excluir'>×</button></div>").join("") +
+      "<div class='ag-linha' style='margin-top:10px'><input placeholder='Nova matéria' data-campo='es-mat-nome' value='" + esc(E.novaMat.nome) + "'>" +
+      htmlSeletorCor("es-mat", E.novaMat.cor, null) + "</div>" +
+      "<div class='centro'><button class='secundario' data-acao='es-mat-add'>Adicionar matéria</button></div></div>";
+  }
+
   function htmlMaterias() {
+    return htmlMateriasLista() + htmlFormMateria();
+  }
+
+  function htmlMateriasLista() {
     if (!E.materias.length) return "<div class='bloco'><p class='vazio'>Cadastre as matérias na aba Semestre.</p></div>";
     return E.materias.map(m => {
       const aulas = E.aulas.filter(a => a.materiaId === m.id).sort((a, b) => a.dataISO.localeCompare(b.dataISO));
@@ -3563,7 +3575,7 @@
         }).join("") + "</div>";
     }).join("");
 
-    return htmlResumoSemana(dia) + "<div class='rev-esq'><div class='bloco'><div class='nav'>" +
+    return "<div class='rev-esq'><div class='bloco'><div class='nav'>" +
       "<button class='icone' data-acao='rev-nav' data-d='-1' aria-label='Dia anterior'>‹</button>" +
       "<strong>" + (dia === hoje ? "Hoje · " : "") + tituloDia(dia) + "</strong>" +
       "<button class='icone' data-acao='rev-nav' data-d='1' aria-label='Próximo dia'>›</button></div>" +
@@ -3606,7 +3618,7 @@
       await colecao("revisoes").doc(id).update({ status: "pendente", dataFeito: null });
     } else {
       r.status = "feito";
-      r.dataFeito = hojeEstudo();
+      r.dataFeito = RV.revDia || hojeEstudo();
       await colecao("revisoes").doc(id).update({ status: "feito", dataFeito: r.dataFeito });
     }
     renderEstudos();
