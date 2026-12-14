@@ -808,6 +808,38 @@
   .pk-relogio-card .pk-topo { flex-direction: column; align-items: center; }
   .pk-rodape { justify-content: flex-end; gap: 8px; }
   .pk-rodape .pk-btn + .pk-btn { margin-left: 6px; }
+  .mt-grade { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 720px) { .mt-grade { grid-template-columns: 1fr 1fr; } }
+  .mt-card { background: #FFFFFF; border: 1px solid #E7E5E4; border-radius: 18px; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+  .mt-pausada { opacity: 0.5; }
+  .mt-card-txt strong { display: block; font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: 1.05rem; }
+  .mt-card-txt small { color: #6B6259; font-size: 0.75rem; }
+  .mt-detalhe { background: #FFFFFF; border: 1px solid #E7E5E4; border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
+  .mt-det-topo { display: flex; align-items: center; gap: 14px; }
+  .mt-det-nome { font-family: Georgia, serif; font-style: italic; font-weight: 400; margin: 0; font-size: 1.3rem; }
+  .mt-det-txt small { color: #6B6259; }
+  .mt-estados { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; border-top: 1px solid #EFECE6; padding-top: 10px; }
+  .mt-estado { border: none; background: #F4EFE7; color: #6B6259; border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; font-family: inherit; width: auto; }
+  .mt-estado.on { background: var(--burgundy); color: #FFFFFF; }
+  .mt-acoes { display: flex; justify-content: space-between; gap: 8px; margin: 12px 0 4px; }
+  .mt-linha { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #F1ECE4; font-size: 0.9rem; }
+  .mt-txt { flex: 1; min-width: 0; }
+  .mt-pct { color: #6B6259; font-size: 0.75rem; white-space: nowrap; }
+  .mt-feito .mt-txt { text-decoration: line-through; color: #6B6259; }
+  .mt-edit { flex-wrap: wrap; }
+  .mt-in-txt { flex: 1; min-width: 140px; }
+  .mt-in-peso { width: 64px !important; }
+  .mini { border: 1px solid var(--burgundy); background: #FFFFFF; color: var(--burgundy); border-radius: 999px; padding: 2px 9px; font-family: inherit; width: auto; font-size: 0.8rem; }
+  .mt-soma { font-size: 0.78rem; color: #6B6259; margin-top: 6px; }
+  .mt-soma.alerta { color: var(--burgundy); font-weight: 600; }
+  .mt-periodo { border-top: 1px dashed #E7DED0; padding-top: 8px; margin-top: 8px; }
+  .mt-per-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-family: Georgia, serif; }
+  .mt-per-topo small { color: #6B6259; font-family: inherit; }
+  .mt-valor { font-family: Georgia, serif; font-style: italic; font-size: 1.2rem; margin: 6px 0; }
+  .mt-range { width: 100%; accent-color: var(--burgundy); }
+  .metas-cabeca { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .metas-cabeca h2 { margin: 0; }
+  .mt-card svg, .mt-det-topo svg { flex-shrink: 0; }
 </style>
 </head>
 <body>
@@ -4476,38 +4508,51 @@
   }
 
 
-  // ---------- Metas (independentes: o progresso é lançado aqui mesmo) ----------
-  const MT = { lista: [], novo: null, abertaId: null, add: {} };
-  function uiAdd(s, k, form) {
-    const st = s === "MT" ? MT : ES;
-    if (st.add && st.add[k]) return form + "<div class='centro'><button class='secundario' data-acao='ui-fechar' data-s='" + s + "' data-k='" + k + "'>fechar</button></div>";
-    return "<div class='centro'><button class='add-bordo-sm' data-acao='ui-add' data-s='" + s + "' data-k='" + k + "' aria-label='Adicionar'>+</button></div>";
+
+  // ---------- Metas: árvore de itens com pesos, períodos com porcentagem, modo leitura e edição ----------
+  const MT = { lista: [], abertaId: null, editando: false, novoForm: null, novoPeriodo: null, add: {} };
+  const MT_MODOS = { arvore: "Árvore de itens", valor: "Por valor", quantidade: "Por quantidade", manual: "Manual" };
+  function mtId() { return "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function mtAba() { return MT.lista.find(m => m.id === MT.abertaId); }
+  function uiAdd(st, k, form) {
+    const obj = st === "MT" ? MT : ES;
+    if (obj.add && obj.add[k]) return form + "<div class='centro'><button class='secundario' data-acao='ui-fechar' data-s='" + st + "' data-k='" + k + "'>fechar</button></div>";
+    return "<div class='centro'><button class='add-bordo-sm' data-acao='ui-add' data-s='" + st + "' data-k='" + k + "' aria-label='Adicionar'>+</button></div>";
   }
   document.addEventListener("click", e => {
     const el = e.target.closest("[data-acao='ui-add'], [data-acao='ui-fechar']");
     if (!el) return;
-    const st = el.dataset.s === "MT" ? MT : ES;
-    st.add = st.add || {};
-    st.add[el.dataset.k] = el.dataset.acao === "ui-add";
+    const obj = el.dataset.s === "MT" ? MT : ES;
+    obj.add = obj.add || {};
+    obj.add[el.dataset.k] = el.dataset.acao === "ui-add";
     if (el.dataset.s === "MT") renderMetas(); else renderEstudos();
   });
-  const MT_MODOS = { tarefas: "Por tarefas", valor: "Por valor", etapas: "Por etapas", manual: "Manual" };
 
   async function carregarMetas() {
-    const [snap, rs] = await Promise.all([colecao("metas").get(), colecao("metasRevisoes").get()]);
-    MT.lista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    MT.revisoes = rs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.dataISO).localeCompare(String(a.dataISO)));
+    const snap = await colecao("metas").get();
+    MT.lista = snap.docs.map(d => {
+      const m = { id: d.id, ...d.data() };
+      if (!Array.isArray(m.arvore)) {
+        const p = m.passos || [];
+        m.arvore = p.map(x => ({ id: mtId(), texto: x.texto, peso: 100 / p.length, feito: !!x.feito, filhos: [] }));
+      }
+      m.periodos = Array.isArray(m.periodos) ? m.periodos : [];
+      return m;
+    });
   }
-  const MT_ANO = new Date().getFullYear();
-  const MT_TRIS = ["T1", "T2", "T3", "T4"];
-  function mtTrimestreAtual() { return "T" + (Math.floor(new Date().getMonth() / 3) + 1); }
-  function mtSemanaAtual() { return hojeEstudo(); }
-  function mtPrioritarias() { return MT.lista.filter(m => m.prioridade); }
+
+  // Peso de cada item é a porcentagem do pai (irmãos somam 100).
+  function mtProgNo(no) {
+    if (!no.filhos || !no.filhos.length) return no.feito ? 100 : 0;
+    return no.filhos.reduce((a, f) => a + (Number(f.peso) || 0) * mtProgNo(f) / 100, 0);
+  }
+  function mtProgArvore(arv) { return (arv || []).reduce((a, n) => a + (Number(n.peso) || 0) * mtProgNo(n) / 100, 0); }
   function mtPercentual(m) {
-    if (m.modo === "tarefas") { const t = (m.passos || []); return t.length ? Math.round(t.filter(x => x.feito).length / t.length * 100) : 0; }
-    if (m.modo === "etapas") { const t = (m.passos || []); const total = t.reduce((a, x) => a + (Number(x.peso) || 0), 0); const feito = t.filter(x => x.feito).reduce((a, x) => a + (Number(x.peso) || 0), 0); return total ? Math.round(feito / total * 100) : 0; }
-    if (m.modo === "valor") { const alvo = Number(m.alvo) || 0; return alvo ? Math.min(100, Math.round((Number(m.guardado) || 0) / alvo * 100)) : 0; }
-    return Math.max(0, Math.min(100, Math.round(Number(m.percentual) || 0)));
+    if (m.modo === "valor") { const a = Number(m.alvo) || 0; return a ? Math.min(100, Math.round((Number(m.guardado) || 0) / a * 100)) : 0; }
+    if (m.modo === "quantidade") { const a = Number(m.alvo) || 0; return a ? Math.min(100, Math.round((Number(m.contado) || 0) / a * 100)) : 0; }
+    if (m.modo === "manual") return Math.max(0, Math.min(100, Math.round(Number(m.percentual) || 0)));
+    if (m.periodos.length) return Math.round(m.periodos.reduce((a, p) => a + (Number(p.peso) || 0) * mtProgArvore(p.arvore) / 100, 0));
+    return Math.round(mtProgArvore(m.arvore));
   }
   function mtAnel(p, cor) {
     const C = 2 * Math.PI * 28;
@@ -4516,200 +4561,235 @@
       "<circle cx='36' cy='36' r='28' fill='none' stroke='" + cor + "' stroke-width='7' stroke-linecap='round' stroke-dasharray='" + (p / 100 * C) + " " + C + "' transform='rotate(-90 36 36)'/>" +
       "<text x='36' y='41' text-anchor='middle' font-size='15' font-family='Georgia, serif' font-style='italic' fill='#2B2420'>" + p + "%</text></svg>";
   }
+
   function renderMetas() {
     const el = document.getElementById("metas");
     if (!el) return;
-    if (MT.abertaId) return renderMetaDetalhe(el);
-    const cards = MT.lista.map(m => {
+    if (MT.abertaId && mtAba()) return renderMetaDetalhe(el);
+    MT.abertaId = null;
+    const cards = MT.lista.slice().sort((a, b) => (b.prioridade ? 1 : 0) - (a.prioridade ? 1 : 0)).map(m => {
       const p = mtPercentual(m);
-      return "<div class='mt-card' data-acao='mt-abrir' data-id='" + m.id + "' style='border-top:6px solid " + (m.cor || "#770523") + "'>" +
-        "<div class='mt-card-txt'><strong>" + (m.prioridade ? "★ " : "") + esc(m.nome) + "</strong><small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + " · " + MT_MODOS[m.modo] + (m.pausa ? " · pausada" : "") + "</small></div>" +
+      return "<div class='mt-card" + (m.pausa ? " mt-pausada" : "") + "' data-acao='mt-abrir' data-id='" + m.id + "' style='border-top:6px solid " + (m.cor || "#770523") + "'>" +
+        "<div class='mt-card-txt'><strong>" + (m.prioridade ? "★ " : "") + esc(m.nome) + "</strong>" +
+        "<small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + " · " + MT_MODOS[m.modo] + (m.pausa ? " · pausada" : "") + (m.concluidaEm ? " · concluída" : "") + "</small></div>" +
         mtAnel(p, m.cor || "#770523") + "</div>";
     }).join("");
-    const form = MT.novo ? "<div class='ag-form'><h3>Nova meta</h3>" +
-      "<input placeholder='Nome da meta' data-campo='mt-nome' value='" + esc(MT.novo.nome) + "'>" +
-      "<label>Prazo</label><input type='date' data-campo='mt-prazo' value='" + (MT.novo.prazo || "") + "'>" +
-      "<label>Como acompanhar o progresso</label><select data-campo='mt-modo'>" +
-        Object.keys(MT_MODOS).map(k => "<option value='" + k + "'" + (MT.novo.modo === k ? " selected" : "") + ">" + MT_MODOS[k] + "</option>").join("") + "</select>" +
-      (MT.novo.modo === "valor" ? "<input type='number' inputmode='decimal' placeholder='Valor da meta (R$)' data-campo='mt-alvo' value='" + (MT.novo.alvo || "") + "'>" : "") +
-      "<label>Cor da meta</label>" + htmlSeletorCor("mt", MT.novo.cor, null) +
-      "<div class='centro'><button class='secundario' data-acao='mt-cancelar'>Cancelar</button><button class='grande' data-acao='mt-salvar'>Salvar</button></div></div>" : "";
     const conquistas = MT.lista.filter(m => m.concluidaEm).sort((a, b) => String(b.concluidaEm).localeCompare(String(a.concluidaEm)))
-      .map(m => "<div class='es-linha'><span class='es-texto'><strong>🏆 " + esc(m.nome) + "</strong><small>" + dataCurta(m.concluidaEm) + (m.frase ? " · " + esc(m.frase) : "") + "</small></span></div>").join("");
-    const ultima = (MT.revisoes || [])[0];
-    const revisaoDomingo = "<div class='bloco'><h3>Revisão rápida da semana</h3>" +
-      (ultima ? "<small class='vazio' style='text-align:left;display:block'>Última: " + dataCurta(ultima.dataISO) + "</small>" : "") +
-      "<textarea placeholder='O que avançou?' data-campo='mr-avancou'></textarea>" +
-      "<textarea placeholder='O que travou?' data-campo='mr-travou'></textarea>" +
-      "<textarea placeholder='O que muda na próxima semana?' data-campo='mr-muda'></textarea>" +
-      "<div class='centro'><button class='chip-acao ok' data-acao='mr-salvar'>Salvar revisão</button></div></div>";
-    el.innerHTML = "<div class='metas-cabeca'><h2>Metas</h2><button class='add-bordo-sm' data-acao='mt-novo' aria-label='Nova meta'>+</button></div>" +
+      .map(m => "<div class='es-linha'><span class='es-texto'><strong>" + esc(m.nome) + "</strong><small>" + dataCurta(m.concluidaEm) + (m.frase ? " · " + esc(m.frase) : "") + "</small></span></div>").join("");
+    const form = MT.novoForm ? "<div class='bloco'><h3>Nova meta</h3>" +
+      "<input placeholder='Nome da meta' data-campo='mt-nome' value='" + esc(MT.novoForm.nome) + "'>" +
+      "<label>Prazo</label><input type='date' data-campo='mt-prazo' value='" + (MT.novoForm.prazo || "") + "'>" +
+      "<label>Como medir</label><select data-campo='mt-modo'>" + Object.keys(MT_MODOS).map(k => "<option value='" + k + "'" + (MT.novoForm.modo === k ? " selected" : "") + ">" + MT_MODOS[k] + "</option>").join("") + "</select>" +
+      (MT.novoForm.modo === "valor" || MT.novoForm.modo === "quantidade" ? "<input type='number' inputmode='decimal' placeholder='Meta (" + (MT.novoForm.modo === "valor" ? "R$" : "quantidade") + ")' data-campo='mt-alvo' value='" + (MT.novoForm.alvo || "") + "'>" : "") +
+      "<label>Cor</label>" + htmlSeletorCor("mt", MT.novoForm.cor, null) +
+      "<div class='centro'><button class='secundario' data-acao='mt-cancelar'>cancelar</button><button class='grande' data-acao='mt-salvar'>salvar</button></div></div>" : "";
+    el.innerHTML = "<div class='metas-cabeca'><h2>Metas</h2>" + (MT.novoForm ? "" : "<button class='add-bordo-sm' data-acao='mt-novo' aria-label='Nova meta'>+</button>") + "</div>" +
+      form +
       (conquistas ? "<div class='bloco'><h3>Conquistas</h3>" + conquistas + "</div>" : "") +
-      form + "<div class='mt-grade'>" + (cards || "<p class='vazio'>Nenhuma meta ainda. Toque em + para criar.</p>") + "</div>";
-  }
-  function renderMetaDetalhe(el) {
-    const m = MT.lista.find(x => x.id === MT.abertaId);
-    if (!m) { MT.abertaId = null; return renderMetas(); }
-    const p = mtPercentual(m);
-    const cor = m.cor || "#770523";
-    const passos = (m.passos || []).map((x, i) =>
-      "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='mt-passo-toggle' data-i='" + i + "'>" + (x.feito ? "✓" : "") + "</button>" +
-      "<span class='ck-texto'>" + esc(x.texto) + "</span>" +
-      (m.modo === "etapas" ? "<input class='mt-peso' type='number' inputmode='numeric' data-campo='mt-peso' data-i='" + i + "' value='" + (x.peso || 0) + "' aria-label='Peso em %'>" : "") +
-      "<button class='excluir' data-acao='mt-passo-del' data-i='" + i + "' aria-label='Excluir'>×</button></div>").join("");
-    let corpo = "";
-    if (m.modo === "tarefas" || m.modo === "etapas") {
-      corpo = "<div class='bloco'><h3>" + (m.modo === "etapas" ? "Etapas (com peso)" : "Tarefas") + "</h3>" + (passos || "<p class='vazio'>Nenhum passo ainda.</p>") +
-        uiAdd("MT", "passo", "<div class='ag-linha' style='margin-top:10px'><input placeholder='Novo passo' data-campo='mt-passo-novo'>" +
-        (m.modo === "etapas" ? "<input type='number' inputmode='numeric' placeholder='Peso %' data-campo='mt-passo-peso-novo'>" : "") +
-        "<button class='chip-acao ok' data-acao='mt-passo-add'>Adicionar</button></div>") + "</div>";
-    } else if (m.modo === "valor") {
-      corpo = "<div class='bloco'><h3>Valor guardado</h3><p class='mt-valor'>" + Number(m.guardado || 0).toFixed(2).replace(".", ",") + " de " + Number(m.alvo || 0).toFixed(2).replace(".", ",") + "</p>" +
-        "<div class='ag-linha'><input type='number' inputmode='decimal' step='0.01' placeholder='Quanto guardou (R$)' data-campo='mt-valor-novo'><button class='chip-acao ok' data-acao='mt-valor-add'>Somar</button></div></div>";
-    } else {
-      corpo = "<div class='bloco'><h3>Progresso manual</h3><input type='range' min='0' max='100' value='" + p + "' data-campo='mt-manual' class='mt-range'><p class='mt-valor'>" + p + "%</p></div>";
-    }
-    el.innerHTML = "<div class='metas-cabeca'><button class='secundario' data-acao='mt-voltar'>← Metas</button></div>" +
-      "<div class='mt-detalhe' style='border-top:6px solid " + cor + "'>" +
-        "<div class='mt-det-topo'>" + mtAnel(p, cor) + "<div><h2 class='mt-det-nome'>" + esc(m.nome) + "</h2><small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + "</small></div></div>" +
-        "<div class='es-chips'>" + Object.keys(MT_MODOS).map(k => "<button class='chip-acao" + (m.modo === k ? " ruim" : "") + "' data-acao='mt-modo' data-v='" + k + "'>" + MT_MODOS[k] + "</button>").join("") + "</div>" +
-      "</div>" +
-      "<div class='es-chips'><button class='chip-acao" + (m.prioridade ? " ok" : "") + "' data-acao='mt-prioridade'>" + (m.prioridade ? "★ Prioridade" : "Marcar prioridade") + "</button>" +
-      (m.pausa ? "<button class='chip-acao' data-acao='mt-retomar'>Retomar (pausada: " + esc(m.pausa.motivo || "") + ")</button>" : "<button class='chip-acao' data-acao='mt-pausar'>Pausar</button>") +
-      (m.concluidaEm ? "" : "<button class='chip-acao' data-acao='mt-concluir'>Concluir meta</button>") + "</div>" +
-      "<div class='es-chips'>" + [["semana", "Por semana"], ["trimestre", "Por trimestre"], ["ambos", "Trimestre + semana"]].map(([v, n]) => "<button class='chip-acao" + ((m.org || "trimestre") === v ? " ruim" : "") + "' data-acao='mt-org' data-v='" + v + "'>" + n + "</button>").join("") + "</div>" +
-      mtPlanejamento(m) + corpo +
-      "<div class='bloco'><h3>Notas</h3><textarea placeholder='O que aprendeu, o que travou, o que mudar' data-campo='mt-notas'>" + esc(m.notas || "") + "</textarea></div>" +
-      "<div class='centro'><button class='secundario' data-acao='mt-excluir'>Excluir meta</button></div>";
-  }
-  function mtPlanejamento(m) {
-    const org = m.org || "trimestre";
-    let h = "";
-    if (org === "trimestre" || org === "ambos") {
-      const tri = MT_TRIS.map(t => "<button class='chip-acao" + (t === (MT.tri || mtTrimestreAtual()) ? " ruim" : "") + "' data-acao='mt-tri' data-v='" + t + "'>" + t + "</button>").join("");
-      const sel = MT.tri || mtTrimestreAtual();
-      const etapas = ((m.trimestres || {})[sel] || []);
-      h += "<div class='bloco'><h3>Trimestres de " + MT_ANO + "</h3><div class='es-chips'>" + tri + "</div>" +
-        etapas.map((x, i) => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='mt-etapa-toggle' data-tri='" + sel + "' data-i='" + i + "'>" + (x.feito ? "✓" : "") + "</button><span class='ck-texto'>" + esc(x.texto) + "</span><button class='excluir' data-acao='mt-etapa-del' data-tri='" + sel + "' data-i='" + i + "'>×</button></div>").join("") +
-        uiAdd("MT", "etapa-" + sel, "<div class='ag-linha' style='margin-top:8px'><input placeholder='O que fazer neste trimestre' data-campo='mt-etapa-nova' data-tri='" + sel + "'><button class='chip-acao ok' data-acao='mt-etapa-add' data-tri='" + sel + "'>Adicionar</button></div>") + "</div>";
-    }
-    if (org === "semana" || org === "ambos") {
-      const chave = mtSemanaAtual();
-      const etapas = ((m.semanas || {})[chave] || []);
-      h += "<div class='bloco'><h3>Esta semana</h3>" +
-        etapas.map((x, i) => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='mt-semana-toggle' data-i='" + i + "'>" + (x.feito ? "✓" : "") + "</button><span class='ck-texto'>" + esc(x.texto) + "</span><button class='excluir' data-acao='mt-semana-del' data-i='" + i + "'>×</button></div>").join("") +
-        uiAdd("MT", "semana", "<div class='ag-linha' style='margin-top:8px'><input placeholder='O que fazer nesta semana' data-campo='mt-semana-nova'><button class='chip-acao ok' data-acao='mt-semana-add'>Adicionar</button></div>") + "</div>";
-    }
-    return h;
+      "<div class='mt-grade'>" + (cards || "<p class='vazio'>Nenhuma meta ainda. Toque em + para criar.</p>") + "</div>";
   }
 
-  async function mtSalvarCampos(id, campos) {
-    const m = MT.lista.find(x => x.id === id);
-    if (m) Object.assign(m, campos);
-    await colecao("metas").doc(id).update(campos);
+  // ----- árvore -----
+  function mtNoHtml(no, nivel, caminho, editando) {
+    const prog = Math.round(mtProgNo(no));
+    const filhos = (no.filhos || []).map((f, i) => mtNoHtml(f, nivel + 1, caminho.concat([i]), editando)).join("");
+    const cam = caminho.join(".");
+    if (!editando) {
+      return "<div class='mt-no' style='margin-left:" + (nivel * 16) + "px'>" +
+        "<div class='mt-linha" + (no.feito && !(no.filhos || []).length ? " feito" : "") + "'>" +
+          (no.filhos && no.filhos.length ? "" : "<button class='ck-caixa" + (no.feito ? " ok" : "") + "' data-acao='mt-marcar' data-cam='" + cam + "'>" + (no.feito ? "✓" : "") + "</button>") +
+          "<span class='mt-txt'>" + esc(no.texto) + "</span>" +
+          "<small class='mt-pct'>" + Math.round(Number(no.peso) || 0) + "%" + (no.filhos && no.filhos.length ? " · " + prog + "%" : "") + "</small>" +
+        "</div>" + filhos + "</div>";
+    }
+    return "<div class='mt-no' style='margin-left:" + (nivel * 16) + "px'>" +
+      "<div class='mt-linha mt-edit'>" +
+        "<input class='mt-in-txt' data-campo='mt-txt' data-cam='" + cam + "' value='" + esc(no.texto) + "'>" +
+        "<input class='mt-in-peso' type='number' inputmode='numeric' data-campo='mt-peso' data-cam='" + cam + "' value='" + Math.round(Number(no.peso) || 0) + "' aria-label='Peso em %'>%" +
+        "<button class='mini' data-acao='mt-sub' data-cam='" + cam + "' aria-label='Adicionar subitem'>+</button>" +
+        "<button class='mini' data-acao='mt-del' data-cam='" + cam + "' aria-label='Excluir item'>×</button>" +
+      "</div>" + filhos + "</div>";
   }
+  function mtArvoreHtml(arv, editando, vazio) {
+    const itens = (arv || []).map((n, i) => mtNoHtml(n, 0, [i], editando)).join("");
+    const soma = (arv || []).reduce((a, n) => a + (Number(n.peso) || 0), 0);
+    return (itens || "<p class='vazio'>" + vazio + "</p>") +
+      (editando ? "<div class='mt-soma" + (Math.round(soma) === 100 || !(arv || []).length ? "" : " alerta") + "'>soma dos itens: " + Math.round(soma) + "%</div>" +
+        "<div class='centro'><button class='mini' data-acao='mt-raiz' aria-label='Novo item'>+ item</button></div>" : "");
+  }
+  function mtCaminhoGet(arv, cam) { let lista = arv, no = null; cam.split(".").map(Number).forEach(i => { no = lista[i]; lista = no.filhos || []; }); return no; }
+  function mtListaPai(arv, cam) { const p = cam.split(".").map(Number); p.pop(); if (!p.length) return { lista: arv, pai: null }; let lista = arv, no = null; p.forEach(i => { no = lista[i]; lista = no.filhos || []; }); return { lista: no.filhos, pai: no }; }
+
+  // Ao mudar um peso, os irmãos se reajustam para a soma continuar em 100%.
+  function mtRedistribuir(lista, idx, novo) {
+    const n = lista.length;
+    novo = Math.max(0, Math.min(100, Number(novo) || 0));
+    lista[idx].peso = novo;
+    const outros = lista.filter((_, i) => i !== idx);
+    const restante = 100 - novo;
+    const somaOutros = outros.reduce((a, x) => a + (Number(x.peso) || 0), 0);
+    outros.forEach(x => { x.peso = somaOutros > 0 ? (Number(x.peso) || 0) * restante / somaOutros : (n > 1 ? restante / (n - 1) : 0); });
+  }
+  function mtEqualizar(lista) { const n = lista.length; lista.forEach(x => { x.peso = 100 / n; }); }
+
+  function renderMetaDetalhe(el) {
+    const m = mtAba();
+    const cor = m.cor || "#770523";
+    const p = mtPercentual(m);
+    const ed = MT.editando;
+    let corpo = "";
+    if (m.modo === "arvore") {
+      corpo = "<div class='bloco'><h3>Itens</h3>" + mtArvoreHtml(m.arvore, ed, "Nenhum item ainda. Toque em Editar para montar.") + "</div>";
+    } else if (m.modo === "valor") {
+      corpo = "<div class='bloco'><h3>Valor guardado</h3><p class='mt-valor'>R$ " + Number(m.guardado || 0).toFixed(2).replace(".", ",") + " de R$ " + Number(m.alvo || 0).toFixed(2).replace(".", ",") + "</p>" +
+        (ed ? "" : "") + "<div class='ag-linha'><input type='number' inputmode='decimal' step='0.01' placeholder='Somar valor' data-campo='mt-soma-valor'><button class='mini' data-acao='mt-somar' data-tipo='valor'>+</button></div></div>";
+    } else if (m.modo === "quantidade") {
+      corpo = "<div class='bloco'><h3>Quantidade</h3><p class='mt-valor'>" + (Number(m.contado) || 0) + " de " + (Number(m.alvo) || 0) + "</p>" +
+        "<div class='ag-linha'><input type='number' inputmode='numeric' placeholder='Somar' data-campo='mt-soma-qtd'><button class='mini' data-acao='mt-somar' data-tipo='quantidade'>+</button></div></div>";
+    } else {
+      corpo = "<div class='bloco'><h3>Progresso</h3><input type='range' min='0' max='100' value='" + p + "' data-campo='mt-manual' class='mt-range'><p class='mt-valor'>" + p + "%</p></div>";
+    }
+    let periodos = "";
+    if (m.modo === "arvore") {
+      periodos = "<div class='bloco'><h3>Períodos</h3>" +
+        (m.periodos.length ? m.periodos.map((per, pi) =>
+          "<div class='mt-periodo'><div class='mt-per-topo'><strong>" + esc(per.nome) + "</strong><small>" + Math.round(per.peso) + "% da meta · " + Math.round(mtProgArvore(per.arvore)) + "% feito</small></div>" +
+          mtArvoreHtml(per.arvore, ed, "Sem itens neste período.") +
+          (ed ? "<div class='centro'><button class='mini' data-acao='mt-per-del' data-i='" + pi + "'>remover período</button></div>" : "") + "</div>").join("")
+          : "<p class='vazio'>Nenhum período. A meta vale como um todo.</p>") +
+        (ed ? (MT.novoPeriodo ? "<div class='ag-linha'><input placeholder='Nome (ex.: T2)' data-campo='mt-per-nome' value='" + esc(MT.novoPeriodo.nome || "") + "'><input type='number' placeholder='% da meta' data-campo='mt-per-peso' value='" + (MT.novoPeriodo.peso || "") + "'><button class='mini' data-acao='mt-per-add'>adicionar</button></div>" : "<div class='centro'><button class='mini' data-acao='mt-per-novo'>+ período</button></div>") : "") +
+        "</div>";
+    }
+    const acoes = ed
+      ? "<div class='mt-acoes'><button class='secundario' data-acao='mt-editar-fim'>concluir edição</button><button class='secundario' data-acao='mt-excluir'>excluir meta</button></div>"
+      : "<div class='mt-acoes'><button class='chip-acao' data-acao='mt-voltar'>← metas</button><button class='chip-acao ok' data-acao='mt-editar'>editar</button></div>";
+    const extras = ed ? "<div class='bloco'><h3>Detalhes</h3>" +
+        "<input data-campo='mt-nome-ed' value='" + esc(m.nome) + "' placeholder='Nome'>" +
+        "<label>Prazo</label><input type='date' data-campo='mt-prazo-ed' value='" + (m.prazo || "") + "'>" +
+        "<label>Como medir</label><select data-campo='mt-modo-ed'>" + Object.keys(MT_MODOS).map(k => "<option value='" + k + "'" + (m.modo === k ? " selected" : "") + ">" + MT_MODOS[k] + "</option>").join("") + "</select>" +
+        ((m.modo === "valor" || m.modo === "quantidade") ? "<input type='number' inputmode='decimal' data-campo='mt-alvo-ed' value='" + (m.alvo || "") + "' placeholder='Meta'>" : "") +
+        "</div>" : "";
+    const estados = "<div class='mt-estados'>" +
+      "<button class='mt-estado" + (m.prioridade ? " on" : "") + "' data-acao='mt-prioridade'>★ prioridade</button>" +
+      (m.pausa ? "<button class='mt-estado on' data-acao='mt-retomar'>pausada · retomar</button>" : "<button class='mt-estado' data-acao='mt-pausar'>pausar</button>") +
+      (m.concluidaEm ? "" : "<button class='mt-estado' data-acao='mt-concluir'>concluir</button>") +
+      "</div>";
+    el.innerHTML = "<div class='mt-detalhe' style='border-top:6px solid " + cor + "'>" +
+      "<div class='mt-det-topo'>" + mtAnel(p, cor) + "<div class='mt-det-txt'><h2 class='mt-det-nome'>" + esc(m.nome) + "</h2><small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + " · " + MT_MODOS[m.modo] + "</small></div></div>" +
+      estados + "</div>" +
+      mtAcoesTopo(ed) + extras + corpo + periodos +
+      "<div class='bloco'><h3>Notas</h3><textarea placeholder='o que aprendeu, o que travou, o que muda' data-campo='mt-notas'>" + esc(m.notas || "") + "</textarea></div>" +
+      acoes;
+  }
+  function mtAcoesTopo(ed) { return ""; }
+
+  async function mtSalvar(m, campos) {
+    Object.assign(m, campos);
+    await colecao("metas").doc(m.id).update(campos);
+  }
+  async function mtSalvarArvore(m) { await mtSalvar(m, { arvore: m.arvore, periodos: m.periodos }); }
+
   async function tratarCliqueMetas(e) {
     try {
-      const el = e.target.closest("[data-acao^='mt-'], [data-acao^='mr-']");
+      const el = e.target.closest("[data-acao^='mt-']");
       if (!el) return;
       const a = el.dataset.acao;
-      if (a === "mt-novo") { MT.novo = { nome: "", prazo: "", modo: "tarefas", alvo: "", cor: "#770523" }; renderMetas(); }
-      else if (a === "mt-cancelar") { MT.novo = null; renderMetas(); }
+      const m = mtAba();
+      if (a === "mt-novo") { MT.novoForm = { nome: "", prazo: "", modo: "arvore", alvo: "", cor: "#770523" }; renderMetas(); }
+      else if (a === "mt-cancelar") { MT.novoForm = null; renderMetas(); }
       else if (a === "mt-salvar") {
-        if (!MT.novo.nome.trim()) { mostrarErro("Dê um nome à meta."); return; }
-        const obj = { nome: MT.novo.nome.trim(), prazo: MT.novo.prazo || null, modo: MT.novo.modo, alvo: Number(MT.novo.alvo) || 0, guardado: 0, percentual: 0, passos: [], notas: "", cor: MT.novo.cor || "#770523" };
+        const f = MT.novoForm;
+        if (!f.nome.trim()) { mostrarErro("Dê um nome à meta."); return; }
+        const obj = { nome: f.nome.trim(), prazo: f.prazo || null, modo: f.modo, alvo: Number(f.alvo) || 0, guardado: 0, contado: 0, percentual: 0, arvore: [], periodos: [], notas: "", cor: f.cor || "#770523", prioridade: false, pausa: null, concluidaEm: null, frase: "" };
         const ref = await colecao("metas").add(obj);
         MT.lista.push({ id: ref.id, ...obj });
-        MT.novo = null; renderMetas();
+        MT.novoForm = null; renderMetas();
       }
-      else if (a === "mt-abrir") { MT.abertaId = el.dataset.id; renderMetas(); }
-      else if (a === "mt-voltar") { MT.abertaId = null; renderMetas(); }
-      else if (a === "mt-modo") { const m = MT.lista.find(x => x.id === MT.abertaId); if (m) { await mtSalvarCampos(m.id, { modo: el.dataset.v }); renderMetas(); } }
-      else if (a === "mt-passo-toggle") { const m = MT.lista.find(x => x.id === MT.abertaId); const i = Number(el.dataset.i); m.passos[i].feito = !m.passos[i].feito; await mtSalvarCampos(m.id, { passos: m.passos }); renderMetas(); }
-      else if (a === "mt-passo-del") { const m = MT.lista.find(x => x.id === MT.abertaId); m.passos.splice(Number(el.dataset.i), 1); await mtSalvarCampos(m.id, { passos: m.passos }); renderMetas(); }
-      else if (a === "mt-passo-add") {
-        const m = MT.lista.find(x => x.id === MT.abertaId);
-        const t = document.querySelector("[data-campo='mt-passo-novo']");
-        const p = document.querySelector("[data-campo='mt-passo-peso-novo']");
-        const texto = ((t && t.value) || "").trim();
-        if (!texto) { mostrarErro("Escreva o passo."); return; }
-        m.passos = (m.passos || []).concat([{ texto: texto, feito: false, peso: Number(p && p.value) || 0 }]);
-        await mtSalvarCampos(m.id, { passos: m.passos }); renderMetas();
+      else if (a === "mt-abrir") { MT.abertaId = el.dataset.id; MT.editando = false; MT.novoPeriodo = null; renderMetas(); }
+      else if (a === "mt-voltar") { MT.abertaId = null; MT.editando = false; renderMetas(); }
+      else if (a === "mt-editar") { MT.editando = true; renderMetas(); }
+      else if (a === "mt-editar-fim") { MT.editando = false; renderMetas(); }
+      else if (a === "mt-marcar") { const no = mtCaminhoGet(m.arvore, el.dataset.cam); no.feito = !no.feito; await mtSalvarArvore(m); renderMetas(); }
+      else if (a === "mt-raiz") { m.arvore.push({ id: mtId(), texto: "novo item", peso: 0, feito: false, filhos: [] }); mtEqualizar(m.arvore); await mtSalvarArvore(m); renderMetas(); }
+      else if (a === "mt-sub") { const no = mtCaminhoGet(m.arvore, el.dataset.cam); no.filhos = no.filhos || []; no.filhos.push({ id: mtId(), texto: "novo subitem", peso: 0, feito: false, filhos: [] }); mtEqualizar(no.filhos); await mtSalvarArvore(m); renderMetas(); }
+      else if (a === "mt-del") {
+        if (!(await confirmar("Excluir este item e seus subitens?"))) return;
+        const { lista, pai } = mtListaPai(m.arvore, el.dataset.cam);
+        const idx = Number(el.dataset.cam.split(".").pop());
+        const alvoLista = pai ? pai.filhos : m.arvore;
+        alvoLista.splice(idx, 1);
+        if (alvoLista.length) mtEqualizar(alvoLista);
+        await mtSalvarArvore(m); renderMetas();
       }
-      else if (a === "mt-valor-add") {
-        const m = MT.lista.find(x => x.id === MT.abertaId);
-        const v = document.querySelector("[data-campo='mt-valor-novo']");
-        const n = Number(String((v && v.value) || "").replace(",", "."));
-        if (!n || n <= 0) { mostrarErro("Digite um valor maior que zero."); return; }
-        await mtSalvarCampos(m.id, { guardado: (Number(m.guardado) || 0) + n }); renderMetas();
+      else if (a === "mt-per-novo") { MT.novoPeriodo = { nome: "", peso: "" }; renderMetas(); }
+      else if (a === "mt-per-add") {
+        const nome = ((document.querySelector("[data-campo='mt-per-nome']") || {}).value || "").trim();
+        const peso = Number((document.querySelector("[data-campo='mt-per-peso']") || {}).value);
+        if (!nome || !peso) { mostrarErro("Dê um nome e a porcentagem do período."); return; }
+        const soma = m.periodos.reduce((a, p) => a + (Number(p.peso) || 0), 0);
+        if (soma + peso > 100) { MT.novoPeriodo = { nome, peso, pedeReducao: true, soma }; renderMetas(); mostrarAviso("Passou de 100%. Escolha de quais tirar."); return; }
+        m.periodos.push({ id: mtId(), nome, peso, arvore: [] });
+        MT.novoPeriodo = null;
+        await mtSalvarArvore(m); renderMetas();
       }
-      else if (a === "mr-salvar") {
-        const v = n => (document.querySelector("[data-campo='" + n + "']") || {}).value || "";
-        const obj = { dataISO: hojeEstudo(), avancou: v("mr-avancou").trim(), travou: v("mr-travou").trim(), muda: v("mr-muda").trim() };
-        if (!obj.avancou && !obj.travou && !obj.muda) { mostrarErro("Escreva ao menos uma resposta."); return; }
-        const ref = await colecao("metasRevisoes").add(obj);
-        MT.revisoes = [{ id: ref.id, ...obj }].concat(MT.revisoes || []);
-        mostrarAviso("Revisão salva.");
-        renderMetas();
-      }
-      else if (a === "mt-org") { await mtSalvarCampos(MT.abertaId, { org: el.dataset.v }); renderMetas(); }
-      else if (a === "mt-tri") { MT.tri = el.dataset.v; renderMetas(); }
-      else if (a === "mt-etapa-add" || a === "mt-semana-add") {
-        const m = MT.lista.find(x => x.id === MT.abertaId);
-        const campo = a === "mt-etapa-add" ? "[data-campo='mt-etapa-nova']" : "[data-campo='mt-semana-nova']";
-        const v = ((document.querySelector(campo) || {}).value || "").trim();
-        if (!v) { mostrarErro("Escreva a etapa."); return; }
-        if (a === "mt-etapa-add") { m.trimestres = m.trimestres || {}; m.trimestres[el.dataset.tri] = (m.trimestres[el.dataset.tri] || []).concat([{ texto: v, feito: false }]); await mtSalvarCampos(m.id, { trimestres: m.trimestres }); }
-        else { const k = mtSemanaAtual(); m.semanas = m.semanas || {}; m.semanas[k] = (m.semanas[k] || []).concat([{ texto: v, feito: false }]); await mtSalvarCampos(m.id, { semanas: m.semanas }); }
-        renderMetas();
-      }
-      else if (a === "mt-etapa-toggle" || a === "mt-etapa-del" || a === "mt-semana-toggle" || a === "mt-semana-del") {
-        const m = MT.lista.find(x => x.id === MT.abertaId);
-        const i = Number(el.dataset.i);
-        const lista = a.startsWith("mt-etapa") ? (m.trimestres[el.dataset.tri] || []) : (m.semanas[mtSemanaAtual()] || []);
-        if (a.endsWith("-toggle")) lista[i].feito = !lista[i].feito; else lista.splice(i, 1);
-        await mtSalvarCampos(m.id, a.startsWith("mt-etapa") ? { trimestres: m.trimestres } : { semanas: m.semanas });
+      else if (a === "mt-per-del") { if (!(await confirmar("Remover este período e seus itens?"))) return; m.periodos.splice(Number(el.dataset.i), 1); await mtSalvarArvore(m); renderMetas(); }
+      else if (a === "mt-somar") {
+        const campo = el.dataset.tipo === "valor" ? "mt-soma-valor" : "mt-soma-qtd";
+        const v = Number(String(((document.querySelector("[data-campo='" + campo + "']") || {}).value) || "").replace(",", "."));
+        if (!v || v <= 0) { mostrarErro("Digite um valor maior que zero."); return; }
+        if (el.dataset.tipo === "valor") await mtSalvar(m, { guardado: (Number(m.guardado) || 0) + v });
+        else await mtSalvar(m, { contado: (Number(m.contado) || 0) + v });
         renderMetas();
       }
       else if (a === "mt-prioridade") {
-        const m = MT.lista.find(x => x.id === MT.abertaId);
-        if (!m.prioridade && mtPrioritarias().length >= 3) { mostrarErro("Já são três prioridades. Tire uma antes."); return; }
-        await mtSalvarCampos(m.id, { prioridade: !m.prioridade }); renderMetas();
+        if (!m.prioridade && MT.lista.filter(x => x.prioridade).length >= 3) { mostrarErro("Já são três prioridades. Tire uma antes."); return; }
+        await mtSalvar(m, { prioridade: !m.prioridade }); renderMetas();
       }
       else if (a === "mt-pausar") {
-        const motivo = prompt("Por que está pausando esta meta?") || "";
-        const m = MT.lista.find(x => x.id === MT.abertaId);
-        await mtSalvarCampos(m.id, { pausa: { motivo: motivo.trim(), desde: hojeEstudo() } }); renderMetas();
+        const motivo = prompt("Por que está pausando?") || "";
+        await mtSalvar(m, { pausa: { motivo: motivo.trim(), desde: hojeEstudo() }, prioridade: false }); renderMetas();
       }
-      else if (a === "mt-retomar") { const m = MT.lista.find(x => x.id === MT.abertaId); await mtSalvarCampos(m.id, { pausa: null }); renderMetas(); }
+      else if (a === "mt-retomar") { await mtSalvar(m, { pausa: null }); renderMetas(); }
       else if (a === "mt-concluir") {
         const frase = prompt("Uma frase sobre essa conquista (opcional)") || "";
-        const m = MT.lista.find(x => x.id === MT.abertaId);
-        await mtSalvarCampos(m.id, { concluidaEm: hojeEstudo(), frase: frase.trim(), prioridade: false }); renderMetas();
+        await mtSalvar(m, { concluidaEm: hojeEstudo(), frase: frase.trim(), prioridade: false }); renderMetas();
       }
       else if (a === "mt-excluir") {
         if (!(await confirmar("Excluir esta meta?"))) return;
-        await colecao("metas").doc(MT.abertaId).delete();
-        MT.lista = MT.lista.filter(x => x.id !== MT.abertaId);
-        MT.abertaId = null; renderMetas();
+        await colecao("metas").doc(m.id).delete();
+        MT.lista = MT.lista.filter(x => x.id !== m.id);
+        MT.abertaId = null; MT.editando = false; renderMetas();
       }
     } catch (err) { mostrarErro(err.message); }
   }
-  function tratarEntradaMetas(e) {
-    const c = e.target.dataset && e.target.dataset.campo;
-    if (!c) return;
-    if (c.startsWith("mt-") && c.indexOf("mt-nome") === 0 || c === "mt-prazo" || c === "mt-alvo") {
-      if (MT.novo) { if (c === "mt-nome") MT.novo.nome = e.target.value; if (c === "mt-prazo") MT.novo.prazo = e.target.value; if (c === "mt-alvo") MT.novo.alvo = e.target.value; }
-      if (c === "mt-prazo" && e.type === "change") renderMetas();
-      return;
-    }
-    if (c === "mt-modo" && MT.novo) { MT.novo.modo = e.target.value; renderMetas(); return; }
-    if (c === "mt" + "-cor" || c === "mt-hex") { if (MT.novo) { const v = e.target.value.trim(); if (c === "mt-cor" || /^#[0-9a-fA-F]{6}$/.test(v)) { MT.novo.cor = v.toLowerCase(); } } return; }
-    const m = MT.lista.find(x => x.id === MT.abertaId);
-    if (!m) return;
-    if (c === "mt-peso") { const i = Number(e.target.dataset.i); m.passos[i].peso = Number(e.target.value) || 0; if (e.type === "change") mtSalvarCampos(m.id, { passos: m.passos }).then(() => renderMetas()); return; }
-    if (c === "mt-manual") { m.percentual = Number(e.target.value); e.target.parentElement.querySelector(".mt-valor").textContent = m.percentual + "%"; if (e.type === "change") mtSalvarCampos(m.id, { percentual: m.percentual }).then(() => renderMetas()); return; }
-    if (c === "mt-notas") { m.notas = e.target.value; if (e.type === "change") mtSalvarCampos(m.id, { notas: m.notas }); }
+
+  async function tratarEntradaMetas(e) {
+    try {
+      const t = e.target;
+      const c = t.dataset && t.dataset.campo;
+      if (!c) return;
+      if (c === "mt-nome" && MT.novoForm) { MT.novoForm.nome = t.value; return; }
+      if (c === "mt-prazo" && MT.novoForm) { MT.novoForm.prazo = t.value; return; }
+      if (c === "mt-alvo" && MT.novoForm) { MT.novoForm.alvo = t.value; return; }
+      if (c === "mt-modo" && MT.novoForm) { MT.novoForm.modo = t.value; if (e.type === "change") renderMetas(); return; }
+      if (c === "mt-cor" || c === "mt-hex") { if (MT.novoForm) { const v = t.value.trim(); if (c === "mt-cor" || /^#[0-9a-fA-F]{6}$/.test(v)) MT.novoForm.cor = v.toLowerCase(); } return; }
+      const m = mtAba();
+      if (!m) return;
+      if (c === "mt-nome-ed") { m.nome = t.value; if (e.type === "change") await mtSalvar(m, { nome: m.nome }); return; }
+      if (c === "mt-prazo-ed") { await mtSalvar(m, { prazo: t.value || null }); return; }
+      if (c === "mt-alvo-ed") { await mtSalvar(m, { alvo: Number(t.value) || 0 }); return; }
+      if (c === "mt-modo-ed") { await mtSalvar(m, { modo: t.value }); renderMetas(); return; }
+      if (c === "mt-txt") { const no = mtCaminhoGet(m.arvore, t.dataset.cam); no.texto = t.value; if (e.type === "change") await mtSalvarArvore(m); return; }
+      if (c === "mt-peso") {
+        const { lista } = mtListaPai(m.arvore, t.dataset.cam);
+        const idx = Number(t.dataset.cam.split(".").pop());
+        mtRedistribuir(lista, idx, t.value);
+        if (e.type === "change") { await mtSalvarArvore(m); renderMetas(); }
+        return;
+      }
+      if (c === "mt-manual") { m.percentual = Number(t.value); if (e.type === "change") { await mtSalvar(m, { percentual: m.percentual }); renderMetas(); } return; }
+      if (c === "mt-notas") { m.notas = t.value; if (e.type === "change") await mtSalvar(m, { notas: m.notas }); return; }
+    } catch (err) { mostrarErro(err.message); }
   }
 
   // ---------- Detalhes em pop-up (leitura), com botão Editar ----------
