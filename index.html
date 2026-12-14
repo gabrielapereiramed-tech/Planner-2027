@@ -791,6 +791,23 @@
   .mt-card svg, .mt-det-topo svg { flex-shrink: 0; }
   .mt-card[data-pausada] { opacity: 0.7; }
   .mt-detalhe textarea, .bloco textarea { min-height: 60px; }
+  .det-card { text-align: left; }
+  .det-faixa { height: 6px; border-radius: 999px; margin-bottom: 10px; background: var(--burgundy); }
+  .det-titulo { font-family: Georgia, serif; font-style: italic; font-weight: 400; margin: 0 0 4px; }
+  .det-info { color: #6B6259; font-size: 0.85rem; margin: 0 0 8px; }
+  .det-obs { font-size: 0.92rem; margin: 8px 0; white-space: pre-wrap; }
+  .det-linha { font-size: 0.9rem; padding: 3px 0; }
+  .det-feita { text-decoration: line-through; color: #6B6259; }
+  .det-tar { margin-top: 8px; }
+  .pk-face { position: relative; width: 230px; height: 230px; margin: 10px auto; border-radius: 50%; border: 1px solid #E7E5E4; }
+  .pk-num { position: absolute; transform: translate(-50%, -50%); width: 36px; height: 36px; border-radius: 50%; border: none; background: transparent; font-family: inherit; color: #2B2420; padding: 0; width: 36px; }
+  .pk-num.sel { background: var(--burgundy); color: #FFFFFF; }
+  .pk-link { border: none; background: none; color: var(--burgundy); font-family: Georgia, serif; font-style: italic; padding: 0 4px; width: auto; font-size: inherit; }
+  .pk-relogio-card { width: min(300px, 90vw); text-align: center; }
+  .pk-ampm { display: flex; justify-content: center; gap: 10px; margin-top: 4px; }
+  .pk-relogio-card .pk-topo { flex-direction: column; align-items: center; }
+  .pk-rodape { justify-content: flex-end; gap: 8px; }
+  .pk-rodape .pk-btn + .pk-btn { margin-left: 6px; }
 </style>
 </head>
 <body>
@@ -1897,7 +1914,7 @@
       if (a === "agenda-nav") { G.offset += Number(el.dataset.d); renderGeral(); }
       else if (a === "agenda-dia") { MD.dia = el.dataset.iso; MD.vindoDaAgenda = true; irPara("bora"); }
       else if (a === "agenda-novo") { abrirFormNovo(hojeISO()); renderAtual(); }
-      else if (a === "agenda-evento") { abrirFormEdicao(el.dataset.id); renderAtual(); }
+      else if (a === "agenda-evento") { mostrarDetalheComp(el.dataset.id); }
       else if (a === "md-nav") { MD.dia = somar(MD.dia || hojeISO(), Number(el.dataset.d)); renderMeuDia(); }
       else if (a === "md-novo") { abrirFormNovo(MD.dia || hojeISO()); renderMeuDia(); }
       else if (a === "ag-cancelar") { G.formAberto = false; G.rascunho = null; G.editandoLegenda = false; G.novaCorAberta = false; renderAtual(); }
@@ -3767,7 +3784,7 @@
       const tags = (e.paga ? "<span class='cr-tag pago'>Total pago " + crFmt(e.valor) + "</span>" : "") +
         (!e.paga && e.sinalPago ? "<span class='cr-tag sinal'>Sinal pago " + crFmt(e.valorSinal) + "</span>" : "") +
         (!e.paga && pagar > 0 ? "<span class='cr-tag pagar'>A pagar " + crFmt(pagar) + "</span>" : "");
-      return "<div class='es-linha es-info'><span class='es-texto'>" + tags +
+      return "<div class='es-linha es-info' data-acao='cr-enc-ver' data-id='" + e.id + "' style='cursor:pointer'><span class='es-texto'>" + tags +
         "<strong>" + numOf(e) + esc(crNomeItens(e)) + "</strong>" +
         "<small>" + (cli ? esc(cli.nome) : "") + (e.dataEntrega ? " · entrega " + dataCurta(e.dataEntrega) : "") + (e.frete ? " · com frete" : "") + "</small>" +
         "<small>valor " + crFmt(e.valor) + " · custo " + crFmt(crCustoTotal(e)) + " · lucro " + crFmt(crNum(e.valor) - crCustoTotal(e)) + "</small>" +
@@ -3932,6 +3949,7 @@
       else if (a === "cr-novo-prod") { CR.form = { kind: "produto", nome: "", preco: "", custo: "" , tempo: "", itens: ""}; renderCrochet(); }
       else if (a === "cr-novo-cli") { CR.form = { kind: "cliente", nome: "", telefone: "", obs: "" , instagram: "", cidade: ""}; renderCrochet(); }
       else if (a === "cr-cancelar") { CR.form = null; renderCrochet(); }
+      else if (a === "cr-enc-ver") mostrarDetalheEnc(el.dataset.id);
       else if (a === "cr-aba") { CR.aba = el.dataset.v; CR.cliSel = null; CR.encSel = null; CR.form = null; renderCrochet(); }
       else if (a === "cr-cli-sel") { CR.cliSel = el.dataset.id; CR.encSel = null; renderCrochet(); }
       else if (a === "cr-cli-voltar") { CR.cliSel = null; CR.encSel = null; renderCrochet(); }
@@ -4261,54 +4279,86 @@
     for (let d = 1; d <= n; d++) h += "<button class='pk-dia' data-pkd='" + PK.ano + "-" + pad(PK.mes + 1) + "-" + pad(d) + "'>" + d + "</button>";
     return h;
   }
-  function pkRenderData(ov, soMes) {
-    ov.innerHTML = "<div class='pk-card'><div class='pk-topo'><button class='pk-nav' data-pk='-1' aria-label='Anterior'>‹</button>" +
-      "<strong>" + (soMes ? PK.ano : capitalizar(MESES[PK.mes]) + " de " + PK.ano) + "</strong><button class='pk-nav' data-pk='1' aria-label='Próximo'>›</button></div>" +
-      (soMes ? "<div class='pk-meses'>" + MESES.map((m, i) => "<button class='pk-dia' data-pkm='" + i + "'>" + m.slice(0, 3) + "</button>").join("") + "</div>"
-        : "<div class='pk-semana'><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div class='pk-grade'>" + pkDias() + "</div>") +
-      "<div class='pk-rodape'><button class='pk-btn' data-pkx='fechar'>Fechar</button></div></div>";
+  function pkRenderData(ov, tipo) {
+    const soMes = tipo === "month";
+    let titulo = "", corpo = "";
+    if (PK.view === "ano") {
+      titulo = "<button class='pk-nav' data-pkmv='-12' aria-label='Anos anteriores'>‹</button><strong>" + (PK.ano - 5) + " – " + (PK.ano + 6) + "</strong><button class='pk-nav' data-pkmv='12' aria-label='Anos seguintes'>›</button>";
+      corpo = "<div class='pk-meses'>" + Array.from({ length: 12 }, (_, i) => PK.ano - 5 + i).map(y => "<button class='pk-dia" + (y === PK.ano ? " sel" : "") + "' data-pky='" + y + "'>" + y + "</button>").join("") + "</div>";
+    } else if (PK.view === "mes" || soMes) {
+      titulo = "<button class='pk-nav' data-pkay='-1' aria-label='Ano anterior'>‹</button><button class='pk-link' data-pkv='ano'><strong>" + PK.ano + "</strong></button><button class='pk-nav' data-pkay='1' aria-label='Próximo ano'>›</button>";
+      corpo = "<div class='pk-meses'>" + MESES.map((m, i) => "<button class='pk-dia" + (i === PK.mes ? " sel" : "") + "' data-pkm='" + i + "'>" + m.slice(0, 3) + "</button>").join("") + "</div>";
+    } else {
+      titulo = "<button class='pk-nav' data-pk='-1' aria-label='Mês anterior'>‹</button><span><button class='pk-link' data-pkv='mes'>" + capitalizar(MESES[PK.mes]) + "</button> <button class='pk-link' data-pkv='ano'>" + PK.ano + "</button></span><button class='pk-nav' data-pk='1' aria-label='Próximo mês'>›</button>";
+      corpo = "<div class='pk-semana'><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div class='pk-grade'>" + pkDias() + "</div>";
+    }
+    ov.innerHTML = "<div class='pk-card'><div class='pk-topo'>" + titulo + "</div>" + corpo +
+      "<div class='pk-rodape'><button class='pk-btn' data-pkx='hoje'>hoje</button><button class='pk-btn' data-pkx='fechar'>fechar</button></div></div>";
+  }
+
+  function pkFace(itens, sel, attr) {
+    return "<div class='pk-face'>" + itens.map((it, i) => {
+      const ang = (i / itens.length) * 2 * Math.PI - Math.PI / 2;
+      const x = 50 + 40 * Math.cos(ang), y = 50 + 40 * Math.sin(ang);
+      return "<button class='pk-num" + (it.v === sel ? " sel" : "") + "' style='left:" + x.toFixed(2) + "%;top:" + y.toFixed(2) + "%' " + attr + "='" + it.v + "'>" + it.t + "</button>";
+    }).join("") + "</div>";
   }
   function pkRenderHora(ov) {
-    const horas = Array.from({ length: 24 }, (_, i) => i);
-    const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
-    ov.innerHTML = "<div class='pk-card'><div class='pk-topo'><strong>Escolha o horário</strong></div>" +
-      "<div class='pk-horas'><div class='pk-col'>" + horas.map(h => "<button class='pk-dia" + (h === PK.h ? " sel" : "") + "' data-pkh='" + h + "'>" + pad(h) + "</button>").join("") + "</div>" +
-      "<div class='pk-col'>" + mins.map(m => "<button class='pk-dia" + (m === PK.m ? " sel" : "") + "' data-pkmi='" + m + "'>" + pad(m) + "</button>").join("") + "</div></div>" +
-      "<div class='pk-rodape'><button class='pk-btn' data-pkx='fechar'>Fechar</button></div></div>";
+    const pm = PK.h >= 12;
+    const h12 = PK.h % 12 === 0 ? 12 : PK.h % 12;
+    if (PK.passo === "min") {
+      const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map(m => ({ v: m, t: pad(m) }));
+      ov.innerHTML = "<div class='pk-card pk-relogio-card'><div class='pk-topo'><strong>" + pad(PK.h) + ":" + pad(PK.m) + "</strong></div>" +
+        pkFace(mins, PK.m, "data-pkmi") + "<div class='pk-rodape'><button class='pk-btn' data-pkx='voltar'>voltar</button><button class='pk-btn' data-pkx='fechar'>fechar</button></div></div>";
+    } else {
+      const nums = Array.from({ length: 12 }, (_, i) => ({ v: i + 1, t: String(i + 1) }));
+      ov.innerHTML = "<div class='pk-card pk-relogio-card'><div class='pk-topo'><strong>" + pad(PK.h) + ":" + pad(PK.m) + "</strong>" +
+        "<div class='pk-ampm'><button class='pk-link' data-pkap='am'" + (!pm ? " style='font-weight:700'" : "") + ">manhã</button><button class='pk-link' data-pkap='pm'" + (pm ? " style='font-weight:700'" : "") + ">tarde</button></div></div>" +
+        pkFace(nums, h12, "data-pkh12") + "<div class='pk-rodape'><button class='pk-btn' data-pkx='fechar'>fechar</button></div></div>";
+    }
   }
+
   function pkAbrir(input) {
     pkFechar();
     PK.alvo = input;
+    const tipo = input.type;
     const ov = document.createElement("div");
     ov.id = "pk-ov";
     ov.className = "pk-ov";
     document.body.appendChild(ov);
-    const tipo = input.type;
     const v = input.value || "";
     if (tipo === "time") {
       const [hh, mm] = (v || "08:00").split(":").map(Number);
-      PK.h = hh; PK.m = mm - (mm % 5);
+      PK.h = hh; PK.m = mm - (mm % 5); PK.passo = "h12";
       pkRenderHora(ov);
     } else {
       const base = v ? new Date(v.length === 7 ? v + "-01T00:00" : v + "T00:00") : new Date();
       PK.ano = base.getFullYear(); PK.mes = base.getMonth();
-      pkRenderData(ov, tipo === "month");
+      PK.view = tipo === "month" ? "mes" : "dia";
+      pkRenderData(ov, tipo);
     }
     ov.onclick = e => {
       const t = e.target;
-      if (t === ov || t.dataset.pkx === "fechar") return pkFechar();
-      if (t.dataset.pk) {
-        PK.mes += Number(t.dataset.pk);
-        if (PK.mes < 0) { PK.mes = 11; PK.ano--; }
-        if (PK.mes > 11) { PK.mes = 0; PK.ano++; }
-        return pkRenderData(ov, tipo === "month");
+      const d = t.dataset || {};
+      if (t === ov || d.pkx === "fechar") return pkFechar();
+      if (d.pkx === "hoje") { const h = new Date(); PK.ano = h.getFullYear(); PK.mes = h.getMonth(); PK.view = tipo === "month" ? "mes" : "dia"; return pkRenderData(ov, tipo); }
+      if (d.pkx === "voltar") { PK.passo = "h12"; return pkRenderHora(ov); }
+      if (d.pkv) { PK.view = d.pkv; return pkRenderData(ov, tipo); }
+      if (d.pkay) { PK.ano += Number(d.pkay); return pkRenderData(ov, tipo); }
+      if (d.pkmv) { PK.ano += Number(d.pkmv); return pkRenderData(ov, tipo); }
+      if (d.pky) { PK.ano = Number(d.pky); PK.view = "mes"; return pkRenderData(ov, tipo); }
+      if (d.pk) { PK.mes += Number(d.pk); if (PK.mes < 0) { PK.mes = 11; PK.ano--; } if (PK.mes > 11) { PK.mes = 0; PK.ano++; } return pkRenderData(ov, tipo); }
+      if (d.pkd) { pkSetValor(PK.alvo, d.pkd); return pkFechar(); }
+      if (d.pkm !== undefined) {
+        if (tipo === "month") { pkSetValor(PK.alvo, PK.ano + "-" + pad(Number(d.pkm) + 1)); return pkFechar(); }
+        PK.mes = Number(d.pkm); PK.view = "dia"; return pkRenderData(ov, tipo);
       }
-      if (t.dataset.pkd) { pkSetValor(PK.alvo, t.dataset.pkd); return pkFechar(); }
-      if (t.dataset.pkm) { pkSetValor(PK.alvo, PK.ano + "-" + pad(Number(t.dataset.pkm) + 1)); return pkFechar(); }
-      if (t.dataset.pkh) { PK.h = Number(t.dataset.pkh); pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkRenderHora(ov); }
-      if (t.dataset.pkmi) { PK.m = Number(t.dataset.pkmi); pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkFechar(); }
+      if (d.pkap) { PK.h = (PK.h % 12) + (d.pkap === "pm" ? 12 : 0); pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkRenderHora(ov); }
+      if (d.pkh12) { PK.h = (Number(d.pkh12) % 12) + (PK.h >= 12 ? 12 : 0); PK.passo = "min"; pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkRenderHora(ov); }
+      if (d.pkmi !== undefined) { PK.m = Number(d.pkmi); pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkFechar(); }
     };
   }
+
   function pkEhCampo(t) { return t && t.tagName === "INPUT" && (t.type === "date" || t.type === "time" || t.type === "month"); }
   document.addEventListener("focusin", e => { if (pkEhCampo(e.target)) { const t = e.target; t.blur(); pkAbrir(t); } });
   document.addEventListener("click", e => { if (pkEhCampo(e.target) && !document.getElementById("pk-ov")) { e.target.blur(); pkAbrir(e.target); } });
@@ -4494,7 +4544,6 @@
       "<textarea placeholder='O que muda na próxima semana?' data-campo='mr-muda'></textarea>" +
       "<div class='centro'><button class='chip-acao ok' data-acao='mr-salvar'>Salvar revisão</button></div></div>";
     el.innerHTML = "<div class='metas-cabeca'><h2>Metas</h2><button class='add-bordo-sm' data-acao='mt-novo' aria-label='Nova meta'>+</button></div>" +
-      revisaoDomingo +
       (conquistas ? "<div class='bloco'><h3>Conquistas</h3>" + conquistas + "</div>" : "") +
       form + "<div class='mt-grade'>" + (cards || "<p class='vazio'>Nenhuma meta ainda. Toque em + para criar.</p>") + "</div>";
   }
@@ -4661,6 +4710,53 @@
     if (c === "mt-peso") { const i = Number(e.target.dataset.i); m.passos[i].peso = Number(e.target.value) || 0; if (e.type === "change") mtSalvarCampos(m.id, { passos: m.passos }).then(() => renderMetas()); return; }
     if (c === "mt-manual") { m.percentual = Number(e.target.value); e.target.parentElement.querySelector(".mt-valor").textContent = m.percentual + "%"; if (e.type === "change") mtSalvarCampos(m.id, { percentual: m.percentual }).then(() => renderMetas()); return; }
     if (c === "mt-notas") { m.notas = e.target.value; if (e.type === "change") mtSalvarCampos(m.id, { notas: m.notas }); }
+  }
+
+  // ---------- Detalhes em pop-up (leitura), com botão Editar ----------
+  const DET = { editar: null };
+  function detalheFechar() { const o = document.getElementById("det-ov"); if (o) o.remove(); DET.editar = null; }
+  function detalheAbrir(html, editar) {
+    detalheFechar();
+    DET.editar = editar;
+    const ov = document.createElement("div");
+    ov.id = "det-ov";
+    ov.className = "pk-ov";
+    ov.innerHTML = "<div class='pk-card det-card'>" + html + "<div class='pk-rodape'><button class='pk-btn' data-acao='det-fechar'>Fechar</button><button class='pk-btn det-editar' data-acao='det-editar'>Editar</button></div></div>";
+    ov.addEventListener("click", e => {
+      if (e.target === ov) return detalheFechar();
+      const t = e.target.closest("[data-acao]");
+      if (!t) return;
+      if (t.dataset.acao === "det-fechar") detalheFechar();
+      if (t.dataset.acao === "det-editar") { const f = DET.editar; detalheFechar(); if (f) f(); }
+    });
+    document.body.appendChild(ov);
+  }
+  function mostrarDetalheComp(id) {
+    const c = G.compromissos.find(x => x.id === id);
+    if (!c) return;
+    const tar = (c.tarefas || []).map(t => "<div class='det-linha" + (t.feita ? " det-feita" : "") + "'>" + (t.feita ? "✓ " : "○ ") + esc(t.texto) + "</div>").join("") || "<p class='vazio'>Sem tarefas.</p>";
+    const obs = c.descricao || c.desc || c.obs || "";
+    const html = "<div class='det-faixa' style='background:" + (c.cor || "#770523") + "'></div>" +
+      "<h3 class='det-titulo'>" + esc(c.titulo || "Compromisso") + "</h3>" +
+      "<p class='det-info'>" + (c.dataISO ? dataCurta(c.dataISO) : "") + " · " + (c.inicio || "") + "–" + (c.fim || "") + "</p>" +
+      (obs ? "<p class='det-obs'>" + esc(obs) + "</p>" : "") +
+      "<div class='det-tar'>" + tar + "</div>";
+    detalheAbrir(html, () => { abrirFormEdicao(id); renderAtual(); });
+  }
+  function mostrarDetalheEnc(id) {
+    const e = CR.encomendas.find(x => x.id === id);
+    if (!e) return;
+    const cli = crCliente(e.clienteId);
+    const extras = (e.extras || []).map(x => "<div class='det-linha'>" + esc(x.nome) + " · " + crFmt(x.valor) + "</div>").join("");
+    const html = "<div class='det-faixa'></div>" +
+      "<h3 class='det-titulo'>" + (e.numero ? "#" + String(e.numero).padStart(3, "0") + " · " : "") + esc(crNomeItens(e)) + "</h3>" +
+      "<p class='det-info'>" + (cli ? esc(cli.nome) : "sem cliente") + (e.dataEntrega ? " · entrega " + dataCurta(e.dataEntrega) : "") + "</p>" +
+      (e.frete ? "<p class='det-obs'>Frete " + crFmt(e.valorFrete) + (e.endereco ? " · " + esc(e.endereco) : "") + "</p>" : "") +
+      "<p class='det-info'>Valor " + crFmt(e.valor) + " · custo " + crFmt(crCustoTotal(e)) + " · lucro " + crFmt(crNum(e.valor) - crCustoTotal(e)) + "</p>" +
+      (e.sinalPago ? "<p class='det-info'>Sinal " + crFmt(e.valorSinal) + "</p>" : "") +
+      ((e.descricao || e.obs) ? "<p class='det-obs'>" + esc(e.descricao || e.obs) + "</p>" : "") +
+      (extras ? "<div class='det-tar'><small>Custos extras</small>" + extras + "</div>" : "");
+    detalheAbrir(html, () => { CR.form = formDeEncomenda(e); renderCrochet(); });
   }
 
   // ---------- lembretes de compromissos ----------
