@@ -3114,8 +3114,8 @@
   function htmlItensDia(dia) {
     const lista = IT.lista.filter(x => x.dataISO === dia && !x.provaId);
     return "<div class='bloco'><h3>Atividades do dia</h3>" + (lista.map(htmlItemLivre).join("") || "<p class='vazio'>Nenhuma atividade extra.</p>") +
-      "<div class='ag-linha' style='margin-top:10px'><input placeholder='Nova atividade de estudo' data-campo='it-novo' data-dia='" + dia + "'>" +
-      "<button class='chip-acao ok' data-acao='it-add' data-dia='" + dia + "'>Adicionar</button></div></div>";
+      uiAdd("ES", "dia-" + dia, "<div class='ag-linha' style='margin-top:10px'><input placeholder='Nova atividade de estudo' data-campo='it-novo' data-dia='" + dia + "'>" +
+      "<button class='chip-acao ok' data-acao='it-add' data-dia='" + dia + "'>Adicionar</button></div>") + "</div>";
   }
 
   async function ckMarcarRev(revId, aulaId) {
@@ -3161,14 +3161,14 @@
       (tar.map(x => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='pj-tar-toggle' data-id='" + x.id + "'>" + (x.feito ? "✓" : "") + "</button>" +
         "<span class='ck-texto'>" + esc(x.texto) + "</span><small>" + dataCurta(x.dataISO) + "</small>" +
         "<button class='excluir' data-acao='pj-tar-del' data-id='" + x.id + "' aria-label='Excluir'>×</button></div>").join("") || "<p class='vazio'>Nenhuma tarefa.</p>") +
-      "<div class='ag-linha' style='margin-top:10px'><input placeholder='Nova tarefa' data-campo='pj-tarefa'><input type='date' data-campo='pj-tarefa-data' value='" + hojeEstudo() + "'></div>" +
-      "<div class='centro'><button class='chip-acao ok' data-acao='pj-add-tarefa'>Adicionar tarefa</button></div></div>" +
+      uiAdd("ES", "pj-tarefa", "<div class='ag-linha' style='margin-top:10px'><input placeholder='Nova tarefa' data-campo='pj-tarefa'><input type='date' data-campo='pj-tarefa-data' value='" + hojeEstudo() + "'></div>" +
+      "<div class='centro'><button class='chip-acao ok' data-acao='pj-add-tarefa'>Adicionar tarefa</button></div>") + "</div>" +
       "<div class='bloco'><h3>Reuniões do projeto</h3>" +
       (reu.map(x => "<div class='es-linha'><span class='es-texto'><strong>" + esc(x.titulo) + "</strong><small>" + dataCurta(x.dataISO) + (x.hora ? " · " + x.hora : "") + "</small></span>" +
         "<button class='excluir' data-acao='pj-reu-del' data-id='" + x.id + "' aria-label='Excluir'>×</button></div>").join("") || "<p class='vazio'>Nenhuma reunião.</p>") +
-      "<div class='ag-linha' style='margin-top:10px'><input placeholder='Título da reunião' data-campo='pj-reu-titulo'><input type='date' data-campo='pj-reu-data' value='" + hojeEstudo() + "'><input type='time' data-campo='pj-reu-hora'></div>" +
+      uiAdd("ES", "pj-reuniao", "<div class='ag-linha' style='margin-top:10px'><input placeholder='Título da reunião' data-campo='pj-reu-titulo'><input type='date' data-campo='pj-reu-data' value='" + hojeEstudo() + "'><input type='time' data-campo='pj-reu-hora'></div>" +
       "<p class='vazio' style='text-align:left'>A reunião aparece como lembrete no dia e também na aba Lembretes.</p>" +
-      "<div class='centro'><button class='chip-acao ok' data-acao='pj-add-reuniao'>Adicionar reunião</button></div></div>";
+      "<div class='centro'><button class='chip-acao ok' data-acao='pj-add-reuniao'>Adicionar reunião</button></div>") + "</div>";
   }
   async function pjAddTarefa() {
     const t = document.querySelector("[data-campo='pj-tarefa']");
@@ -4056,7 +4056,7 @@
 
   // ---------- Temporizador de estudo (Meu Dia e Revisões) ----------
   const TM = { metodo: "pomodoro", rodando: false, base: 0, inicio: 0, fase: "estudo", minutos: 50, ciclo: 1, reg: 0 };
-  const ES = { lista: [], editId: null };
+  const ES = { lista: [], editId: null, add: {} };
   const TM_METODOS = {
     pomodoro: { nome: "Pomodoro 25/5", estudo: 25, pausa: 5 },
     longo: { nome: "50/10", estudo: 50, pausa: 10 },
@@ -4427,7 +4427,20 @@
 
 
   // ---------- Metas (independentes: o progresso é lançado aqui mesmo) ----------
-  const MT = { lista: [], novo: null, abertaId: null };
+  const MT = { lista: [], novo: null, abertaId: null, add: {} };
+  function uiAdd(s, k, form) {
+    const st = s === "MT" ? MT : ES;
+    if (st.add && st.add[k]) return form + "<div class='centro'><button class='secundario' data-acao='ui-fechar' data-s='" + s + "' data-k='" + k + "'>fechar</button></div>";
+    return "<div class='centro'><button class='add-bordo-sm' data-acao='ui-add' data-s='" + s + "' data-k='" + k + "' aria-label='Adicionar'>+</button></div>";
+  }
+  document.addEventListener("click", e => {
+    const el = e.target.closest("[data-acao='ui-add'], [data-acao='ui-fechar']");
+    if (!el) return;
+    const st = el.dataset.s === "MT" ? MT : ES;
+    st.add = st.add || {};
+    st.add[el.dataset.k] = el.dataset.acao === "ui-add";
+    if (el.dataset.s === "MT") renderMetas(); else renderEstudos();
+  });
   const MT_MODOS = { tarefas: "Por tarefas", valor: "Por valor", etapas: "Por etapas", manual: "Manual" };
 
   async function carregarMetas() {
@@ -4498,9 +4511,9 @@
     let corpo = "";
     if (m.modo === "tarefas" || m.modo === "etapas") {
       corpo = "<div class='bloco'><h3>" + (m.modo === "etapas" ? "Etapas (com peso)" : "Tarefas") + "</h3>" + (passos || "<p class='vazio'>Nenhum passo ainda.</p>") +
-        "<div class='ag-linha' style='margin-top:10px'><input placeholder='Novo passo' data-campo='mt-passo-novo'>" +
+        uiAdd("MT", "passo", "<div class='ag-linha' style='margin-top:10px'><input placeholder='Novo passo' data-campo='mt-passo-novo'>" +
         (m.modo === "etapas" ? "<input type='number' inputmode='numeric' placeholder='Peso %' data-campo='mt-passo-peso-novo'>" : "") +
-        "<button class='chip-acao ok' data-acao='mt-passo-add'>Adicionar</button></div></div>";
+        "<button class='chip-acao ok' data-acao='mt-passo-add'>Adicionar</button></div>") + "</div>";
     } else if (m.modo === "valor") {
       corpo = "<div class='bloco'><h3>Valor guardado</h3><p class='mt-valor'>" + Number(m.guardado || 0).toFixed(2).replace(".", ",") + " de " + Number(m.alvo || 0).toFixed(2).replace(".", ",") + "</p>" +
         "<div class='ag-linha'><input type='number' inputmode='decimal' step='0.01' placeholder='Quanto guardou (R$)' data-campo='mt-valor-novo'><button class='chip-acao ok' data-acao='mt-valor-add'>Somar</button></div></div>";
@@ -4529,14 +4542,14 @@
       const etapas = ((m.trimestres || {})[sel] || []);
       h += "<div class='bloco'><h3>Trimestres de " + MT_ANO + "</h3><div class='es-chips'>" + tri + "</div>" +
         etapas.map((x, i) => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='mt-etapa-toggle' data-tri='" + sel + "' data-i='" + i + "'>" + (x.feito ? "✓" : "") + "</button><span class='ck-texto'>" + esc(x.texto) + "</span><button class='excluir' data-acao='mt-etapa-del' data-tri='" + sel + "' data-i='" + i + "'>×</button></div>").join("") +
-        "<div class='ag-linha' style='margin-top:8px'><input placeholder='O que fazer neste trimestre' data-campo='mt-etapa-nova' data-tri='" + sel + "'><button class='chip-acao ok' data-acao='mt-etapa-add' data-tri='" + sel + "'>Adicionar</button></div></div>";
+        uiAdd("MT", "etapa-" + sel, "<div class='ag-linha' style='margin-top:8px'><input placeholder='O que fazer neste trimestre' data-campo='mt-etapa-nova' data-tri='" + sel + "'><button class='chip-acao ok' data-acao='mt-etapa-add' data-tri='" + sel + "'>Adicionar</button></div>") + "</div>";
     }
     if (org === "semana" || org === "ambos") {
       const chave = mtSemanaAtual();
       const etapas = ((m.semanas || {})[chave] || []);
       h += "<div class='bloco'><h3>Esta semana</h3>" +
         etapas.map((x, i) => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='mt-semana-toggle' data-i='" + i + "'>" + (x.feito ? "✓" : "") + "</button><span class='ck-texto'>" + esc(x.texto) + "</span><button class='excluir' data-acao='mt-semana-del' data-i='" + i + "'>×</button></div>").join("") +
-        "<div class='ag-linha' style='margin-top:8px'><input placeholder='O que fazer nesta semana' data-campo='mt-semana-nova'><button class='chip-acao ok' data-acao='mt-semana-add'>Adicionar</button></div></div>";
+        uiAdd("MT", "semana", "<div class='ag-linha' style='margin-top:8px'><input placeholder='O que fazer nesta semana' data-campo='mt-semana-nova'><button class='chip-acao ok' data-acao='mt-semana-add'>Adicionar</button></div>") + "</div>";
     }
     return h;
   }
@@ -4548,7 +4561,7 @@
   }
   async function tratarCliqueMetas(e) {
     try {
-      const el = e.target.closest("[data-acao^='mt-']");
+      const el = e.target.closest("[data-acao^='mt-'], [data-acao^='mr-']");
       if (!el) return;
       const a = el.dataset.acao;
       if (a === "mt-novo") { MT.novo = { nome: "", prazo: "", modo: "tarefas", alvo: "", cor: "#770523" }; renderMetas(); }
@@ -4587,6 +4600,7 @@
         if (!obj.avancou && !obj.travou && !obj.muda) { mostrarErro("Escreva ao menos uma resposta."); return; }
         const ref = await colecao("metasRevisoes").add(obj);
         MT.revisoes = [{ id: ref.id, ...obj }].concat(MT.revisoes || []);
+        mostrarAviso("Revisão salva.");
         renderMetas();
       }
       else if (a === "mt-org") { await mtSalvarCampos(MT.abertaId, { org: el.dataset.v }); renderMetas(); }
