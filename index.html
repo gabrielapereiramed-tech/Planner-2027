@@ -846,6 +846,10 @@
   .geral-faixa { margin-bottom: 14px !important; }
   .mt-form-per { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
   .mt-aviso { font-size: 0.85rem; color: var(--burgundy); margin: 8px 0; }
+  h2, .metas-cabeca h2, .mt-det-nome, .foco-titulo { font-family: Poppins, system-ui, sans-serif !important; font-style: normal !important; font-weight: 600 !important; }
+  #geral .cal-dia.hoje { width: 34px !important; height: 34px !important; aspect-ratio: 1 / 1; padding: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; border-radius: 50% !important; }
+  body { background: #F8F3EA !important; }
+  .bloco, .mt-card, .mt-detalhe, .fin-card, .cx-card { background: #FBF6EE !important; }
 </style>
 </head>
 <body>
@@ -906,12 +910,14 @@
 
   ICONES.bolsa = svg('<path d="M5 8 H19 L20 21 H4 Z"/><path d="M9 8 V6 Q9 3 12 3 Q15 3 15 6 V8"/>');
   ICONES.alvo = svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/>');
+  ICONES.semana = svg('<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/>');
+  ICONES.inicio = svg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>');
   ICONES.relogio = svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9.5 2.5h5"/>');
   ICONES.novelo = svg('<circle cx="12" cy="12" r="8"/><path d="M5.5 8.5 Q12 4 18.5 8.5"/><path d="M4.5 13 Q12 20 19.5 13"/><path d="M8 4.8 Q12 12 16.5 19.2"/>');
   ICONES.sino = svg('<path d="M6 16 V11 a6 6 0 0 1 12 0 V16 L19.5 18 H4.5 Z"/><path d="M10 20.5 a2 2 0 0 0 4 0"/>');
 
   const SECOES = [
-    { id: "geral", nome: "Geral", icone: ICONES.grade },
+    { id: "geral", nome: "Minha semana", icone: ICONES.semana },
     { id: "bora", nome: "Meu Dia", icone: ICONES.estrela },
     { id: "pessoal", nome: "Habit Tracker", icone: ICONES.coracao },
     { id: "metas", nome: "Metas", icone: ICONES.alvo },
@@ -1095,7 +1101,7 @@
 
     const voltar = "<button class='voltar' id='voltar'>← Voltar</button>";
     if (secao.id === "geral") {
-      main.innerHTML = voltar + "<div class='geral-cabecalho'><h2>Geral</h2><div id='geral-cor'></div></div><div id='geral-topo'></div><div id='geral'></div>";
+      main.innerHTML = voltar + "<div class='geral-cabecalho'><h2>Minha semana</h2><div id='geral-cor'></div></div><div id='geral-topo'></div><div id='geral'></div>";
       const gt = document.getElementById("geral-topo");
       G.frase = escolherFraseDia();
       carregarCorPrincipal().then(() => { renderFraseGeral(); renderCorGeral(); });
