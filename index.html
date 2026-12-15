@@ -843,6 +843,9 @@
   .geral-layout { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) !important; }
   .geral-faixa { margin-bottom: 0; }
   @media (max-width: 719px) { .geral-layout { grid-template-columns: 1fr !important; } }
+  .geral-faixa { margin-bottom: 14px !important; }
+  .mt-form-per { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .mt-aviso { font-size: 0.85rem; color: var(--burgundy); margin: 8px 0; }
 </style>
 </head>
 <body>
@@ -4638,6 +4641,32 @@
   }
   function mtEqualizar(lista) { const n = lista.length; lista.forEach(x => { x.peso = 100 / n; }); }
 
+  function mtExcesso(m, total) {
+    const soma = m.periodos.reduce((a, p) => a + (Number(p.peso) || 0), 0);
+    return Math.round((soma + Number(total) - 100) * 100) / 100;
+  }
+  function mtCriarPeriodos(m, nome, qtd, total) {
+    const peso = total / qtd;
+    for (let k = 0; k < qtd; k++) {
+      m.periodos.push({ id: mtId(), nome: qtd === 1 ? nome : nome + " " + (k + 1), peso: peso, arvore: [] });
+    }
+  }
+  function mtFormPeriodo() {
+    const np = MT.novoPeriodo;
+    if (!np) return "<div class='centro'><button class='mini' data-acao='mt-per-novo'>+ período</button></div>";
+    if (np.pedeReducao) {
+      const m = mtAba();
+      const exc = mtExcesso(m, np.total);
+      return "<div class='mt-aviso'>Esses períodos somam mais de 100% da meta. Faltam tirar " + exc + "% de algum deles:</div>" +
+        m.periodos.map((p, i) => "<div class='mt-linha'><span class='mt-txt'>" + esc(p.nome) + "</span><small class='mt-pct'>" + Math.round(p.peso * 100) / 100 + "%</small><button class='mini' data-acao='mt-per-reduz' data-i='" + i + "'>tirar daqui</button></div>").join("") +
+        "<div class='centro'><button class='mini' data-acao='mt-per-cancelar'>cancelar</button></div>";
+    }
+    return "<div class='mt-form-per'><input placeholder='Nome (ex.: Semana ou Trimestre 1)' data-campo='mt-per-nome' value='" + esc(np.nome || "") + "'>" +
+      "<div class='ag-linha'><input type='number' inputmode='numeric' placeholder='Quantos?' data-campo='mt-per-qtd' value='" + (np.qtd || "") + "'>" +
+      "<input type='number' inputmode='decimal' placeholder='Vale quantos % da meta?' data-campo='mt-per-peso' value='" + (np.total || "") + "'></div>" +
+      "<div class='centro'><button class='mini' data-acao='mt-per-cancelar'>cancelar</button><button class='mini' data-acao='mt-per-add'>criar períodos</button></div></div>";
+  }
+
   function renderMetaDetalhe(el) {
     const m = mtAba();
     const cor = m.cor || "#770523";
@@ -4663,7 +4692,7 @@
           mtArvoreHtml(per.arvore, ed, "Sem itens neste período.") +
           (ed ? "<div class='centro'><button class='mini' data-acao='mt-per-del' data-i='" + pi + "'>remover período</button></div>" : "") + "</div>").join("")
           : "<p class='vazio'>Nenhum período. A meta vale como um todo.</p>") +
-        (ed ? (MT.novoPeriodo ? "<div class='ag-linha'><input placeholder='Nome (ex.: T2)' data-campo='mt-per-nome' value='" + esc(MT.novoPeriodo.nome || "") + "'><input type='number' placeholder='% da meta' data-campo='mt-per-peso' value='" + (MT.novoPeriodo.peso || "") + "'><button class='mini' data-acao='mt-per-add'>adicionar</button></div>" : "<div class='centro'><button class='mini' data-acao='mt-per-novo'>+ período</button></div>") : "") +
+        (ed ? mtFormPeriodo() : "") +
         "</div>";
     }
     const acoes = ed
@@ -4727,15 +4756,28 @@
         if (alvoLista.length) mtEqualizar(alvoLista);
         await mtSalvarArvore(m); renderMetas();
       }
-      else if (a === "mt-per-novo") { MT.novoPeriodo = { nome: "", peso: "" }; renderMetas(); }
+      else if (a === "mt-per-novo") { MT.novoPeriodo = { nome: "", qtd: "", total: "" }; renderMetas(); }
+      else if (a === "mt-per-cancelar") { MT.novoPeriodo = null; renderMetas(); }
       else if (a === "mt-per-add") {
-        const nome = ((document.querySelector("[data-campo='mt-per-nome']") || {}).value || "").trim();
-        const peso = Number((document.querySelector("[data-campo='mt-per-peso']") || {}).value);
-        if (!nome || !peso) { mostrarErro("Dê um nome e a porcentagem do período."); return; }
-        const soma = m.periodos.reduce((a, p) => a + (Number(p.peso) || 0), 0);
-        if (soma + peso > 100) { MT.novoPeriodo = { nome, peso, pedeReducao: true, soma }; renderMetas(); mostrarAviso("Passou de 100%. Escolha de quais tirar."); return; }
-        m.periodos.push({ id: mtId(), nome, peso, arvore: [] });
+        const v = n => (document.querySelector("[data-campo='" + n + "']") || {}).value || "";
+        const nome = v("mt-per-nome").trim();
+        const qtd = Math.floor(Number(v("mt-per-qtd")));
+        const total = Number(v("mt-per-peso"));
+        if (!nome || !qtd || qtd < 1 || !total || total <= 0) { mostrarErro("Dê o nome, quantos períodos e a porcentagem da meta."); return; }
+        MT.novoPeriodo = { nome, qtd, total };
+        if (mtExcesso(m, total) > 0) { MT.novoPeriodo.pedeReducao = true; renderMetas(); return; }
+        mtCriarPeriodos(m, nome, qtd, total);
         MT.novoPeriodo = null;
+        await mtSalvarArvore(m); renderMetas();
+      }
+      else if (a === "mt-per-reduz") {
+        const i = Number(el.dataset.i);
+        const exc = mtExcesso(m, MT.novoPeriodo.total);
+        m.periodos[i].peso = Math.max(0, (Number(m.periodos[i].peso) || 0) - exc);
+        if (mtExcesso(m, MT.novoPeriodo.total) <= 0) {
+          mtCriarPeriodos(m, MT.novoPeriodo.nome, MT.novoPeriodo.qtd, MT.novoPeriodo.total);
+          MT.novoPeriodo = null;
+        }
         await mtSalvarArvore(m); renderMetas();
       }
       else if (a === "mt-per-del") { if (!(await confirmar("Remover este período e seus itens?"))) return; m.periodos.splice(Number(el.dataset.i), 1); await mtSalvarArvore(m); renderMetas(); }
