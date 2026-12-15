@@ -846,6 +846,22 @@
   .geral-faixa { margin-bottom: 14px !important; }
   .mt-form-per { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
   .mt-aviso { font-size: 0.85rem; color: var(--burgundy); margin: 8px 0; }
+  /* ===== Versão com o novo estilo (cópia separada) ===== */
+  :root { --creme: #FBF7F4; --rosa-suave: #F6E5EA; --rosa-tinta: #A8707E; --cinza-texto: #3A2A2F; --borda-suave: #EADCE0; }
+  body { background: var(--creme) !important; color: var(--cinza-texto); }
+  h2, .foco-titulo, .metas-cabeca h2, .mt-det-nome, .geral-frase-faixa { font-family: Georgia, serif !important; font-style: italic !important; font-weight: 400 !important; }
+  .bloco, .card, .mt-card, .mt-detalhe, .fin-card, .geral-faixa {
+    background: #FFFFFF !important; border: 1px solid var(--borda-suave) !important; border-radius: 18px !important; box-shadow: none !important;
+  }
+  .bloco h3, .fin-card small, .cx-card small, .ag-form h3 {
+    font-size: 9px !important; letter-spacing: .18em !important; text-transform: uppercase !important; color: #7A5560 !important; font-weight: 600 !important; font-style: normal !important; font-family: Poppins, system-ui, sans-serif !important;
+  }
+  .geral-faixa { background: var(--rosa-tinta) !important; border: none !important; }
+  .geral-faixa .geral-data-faixa, .geral-faixa .geral-frase-faixa { color: #FFFFFF !important; }
+  .geral-btn-faixa { border-color: #FFFFFF !important; color: #FFFFFF !important; }
+  .chip-acao.ok, .mt-estado.on, .foco-start, .grande { background: var(--rosa-tinta) !important; color: #FFFFFF !important; border-color: var(--rosa-tinta) !important; }
+  .add-bordo-sm { background: var(--rosa-tinta) !important; }
+  .menu { border-radius: 0 !important; }
 </style>
 </head>
 <body>
