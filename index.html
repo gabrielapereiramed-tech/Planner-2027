@@ -862,6 +862,14 @@
   .pal-linha { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
   .pal { width: 34px !important; height: 34px; border-radius: 50%; border: 2px solid #FFFFFF; padding: 0; box-shadow: 0 0 0 1px #E7E0D3; }
   .pal.ativa { box-shadow: 0 0 0 2px #2B2420; }
+  .inicio-grid { grid-template-columns: repeat(5, 1fr) !important; }
+  .inicio-tile { min-height: 96px !important; padding: 12px 10px !important; }
+  .inicio-tile strong { font-size: 0.8rem !important; }
+  .inicio-icone svg { width: 22px !important; height: 22px !important; }
+  @media (max-width: 719px) { .inicio-grid { gap: 8px !important; } .inicio-tile { min-height: 84px !important; padding: 10px 8px !important; border-radius: 16px !important; } }
+  .inicio-duas .calendario { display: grid !important; grid-template-columns: repeat(7, 1fr) !important; gap: 4px !important; }
+  .inicio-duas .cal-cab { text-align: center; font-size: 0.7rem; }
+  .inicio-duas .cal-dia { aspect-ratio: 1 / 1; min-height: 0 !important; width: auto !important; height: auto !important; font-size: 0.78rem; display: flex; align-items: center; justify-content: center; padding: 0 !important; }
 </style>
 </head>
 <body>
@@ -1406,9 +1414,30 @@
     try {
       const d = await colecao("config").doc("app").get();
       const nome = d.exists ? d.data().paleta : null;
+      if (nome === "Personalizada" && d.data().paletaCor) return aplicarPaleta(paletaCustom(d.data().paletaCor));
       aplicarPaleta((nome && PALETAS.find(x => x.nome === nome)) || paletaDoMes());
     } catch (e) { aplicarPaleta(paletaDoMes()); }
   }
+  function paletaCustom(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const mix = c => Math.round(c + (255 - c) * 0.93);
+    const fundo = "#" + [mix(r), mix(g), mix(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+    return { nome: "Personalizada", principal: hex.toLowerCase(), fundo: fundo };
+  }
+  async function escolherPaletaCustom(hex) {
+    const p = paletaCustom(hex);
+    aplicarPaleta(p);
+    await colecao("config").doc("app").set({ paleta: "Personalizada", paletaCor: p.principal }, { merge: true }).catch(err => mostrarErro(err.message));
+    renderInicio();
+  }
+  document.addEventListener("change", e => {
+    const c = e.target.dataset && e.target.dataset.campo;
+    if (c !== "pal-cor" && c !== "pal-hex") return;
+    const v = e.target.value.trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(v)) { mostrarErro("Use o formato #RRGGBB, por exemplo #770523."); return; }
+    escolherPaletaCustom(v);
+  });
   async function escolherPaleta(i) {
     const p = PALETAS[i];
     aplicarPaleta(p);
@@ -1428,7 +1457,7 @@
       htmlFraseFaixa() +
       "<div class='inicio-grid'>" + tiles + "</div>" +
       "<div class='inicio-duas'><div>" + htmlLembretesResumo() + "</div><div>" + htmlCalMini(MC.ano, MC.mes) + "</div></div>" +
-      "<div class='bloco'><h3>Paleta do mês</h3><div class='pal-linha'>" + pals + "</div><p class='vazio' style='text-align:left'>" + (PL.atual ? PL.atual.nome : "") + "</p></div>";
+      "<div class='bloco'><h3>Paleta do mês</h3>" + htmlSeletorCor("pal", (PL.atual || paletaDoMes()).principal, null) + "<p class='vazio' style='text-align:left'>cor principal · o fundo acompanha</p></div>";
   }
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-acao='ir-secao'], [data-acao='pal']");
