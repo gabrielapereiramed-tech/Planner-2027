@@ -867,9 +867,6 @@
   .inicio-tile strong { font-size: 0.8rem !important; }
   .inicio-icone svg { width: 22px !important; height: 22px !important; }
   @media (max-width: 719px) { .inicio-grid { gap: 8px !important; } .inicio-tile { min-height: 84px !important; padding: 10px 8px !important; border-radius: 16px !important; } }
-  .inicio-duas .calendario { display: grid !important; grid-template-columns: repeat(7, 1fr) !important; gap: 4px !important; }
-  .inicio-duas .cal-cab { text-align: center; font-size: 0.7rem; }
-  .inicio-duas .cal-dia { aspect-ratio: 1 / 1; min-height: 0 !important; width: auto !important; height: auto !important; font-size: 0.78rem; display: flex; align-items: center; justify-content: center; padding: 0 !important; }
 </style>
 </head>
 <body>
@@ -1456,7 +1453,11 @@
     el.innerHTML = "<div class='inicio-data'>" + data + "</div>" +
       htmlFraseFaixa() +
       "<div class='inicio-grid'>" + tiles + "</div>" +
-      "<div class='inicio-duas'><div>" + htmlLembretesResumo() + "</div><div>" + htmlCalMini(MC.ano, MC.mes) + "</div></div>" +
+      "<div class='inicio-duas'><div>" + htmlLembretesResumo() + "</div><div class='bloco'><div class='habitos-topo'><div class='nav' style='margin:0;flex:1'>" +
+        "<button class='icone' data-acao='cal-nav' data-d='-1' aria-label='Mês anterior'>‹</button>" +
+        "<strong>" + capitalizar(MESES[MC.mes]) + " de " + MC.ano + "</strong>" +
+        "<button class='icone' data-acao='cal-nav' data-d='1' aria-label='Próximo mês'>›</button></div></div>" +
+        "<div class='calendario'>" + htmlCalMini(MC.ano, MC.mes) + "</div></div></div>" +
       "<div class='bloco'><h3>Paleta do mês</h3>" + htmlSeletorCor("pal", (PL.atual || paletaDoMes()).principal, null) + "<p class='vazio' style='text-align:left'>cor principal · o fundo acompanha</p></div>";
   }
   document.addEventListener("click", e => {
