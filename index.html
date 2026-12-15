@@ -850,6 +850,18 @@
   #geral .cal-dia.hoje { width: 34px !important; height: 34px !important; aspect-ratio: 1 / 1; padding: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; border-radius: 50% !important; }
   body { background: #F8F3EA !important; }
   .bloco, .mt-card, .mt-detalhe, .fin-card, .cx-card { background: #FBF6EE !important; }
+  #geral .geral-faixa, #geral .geral-esq { display: none !important; }
+  .geral-layout { grid-template-columns: 1fr !important; }
+  .inicio-data { font-size: 0.8rem; letter-spacing: .12em; text-transform: uppercase; color: #7A5560; margin-bottom: 6px; }
+  .inicio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin: 14px 0; }
+  .inicio-tile { border: none; border-radius: 22px; padding: 18px 14px; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; background: var(--burgundy); color: #FFFFFF; font-family: inherit; width: auto; text-align: left; }
+  .inicio-tile strong { font-size: 0.95rem; font-weight: 600; }
+  .inicio-icone svg { width: 28px; height: 28px; }
+  .inicio-duas { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 720px) { .inicio-duas { grid-template-columns: 1fr 1fr; } }
+  .pal-linha { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .pal { width: 34px !important; height: 34px; border-radius: 50%; border: 2px solid #FFFFFF; padding: 0; box-shadow: 0 0 0 1px #E7E0D3; }
+  .pal.ativa { box-shadow: 0 0 0 2px #2B2420; }
 </style>
 </head>
 <body>
@@ -917,6 +929,7 @@
   ICONES.sino = svg('<path d="M6 16 V11 a6 6 0 0 1 12 0 V16 L19.5 18 H4.5 Z"/><path d="M10 20.5 a2 2 0 0 0 4 0"/>');
 
   const SECOES = [
+    { id: "inicio", nome: "Início", icone: ICONES.inicio },
     { id: "geral", nome: "Minha semana", icone: ICONES.semana },
     { id: "bora", nome: "Meu Dia", icone: ICONES.estrela },
     { id: "pessoal", nome: "Habit Tracker", icone: ICONES.coracao },
@@ -1050,9 +1063,10 @@
 
   async function mostrarApp(user) {
     usuario = user;
+    carregarPaleta();
     document.body.style.background = "#FFFFFF";
     conteudo.innerHTML = "<div class='app' id='app'><nav class='menu' id='menu'></nav><main class='conteudo' id='main'></main></div>";
-    secaoAtual = "geral";
+    secaoAtual = "inicio";
     T.selecionado = hojeISO();
     T.centralizar = true;
     desenharMenu();
@@ -1100,8 +1114,12 @@
     if (!secao) { main.innerHTML = ""; return; }
 
     const voltar = "<button class='voltar' id='voltar'>← Voltar</button>";
-    if (secao.id === "geral") {
-      main.innerHTML = voltar + "<div class='geral-cabecalho'><h2>Minha semana</h2><div id='geral-cor'></div></div><div id='geral-topo'></div><div id='geral'></div>";
+    if (secao.id === "inicio") {
+      main.innerHTML = "<div id='inicio'></div>";
+      renderInicio();
+      carregarLembretes().then(() => renderInicio());
+    } else if (secao.id === "geral") {
+      main.innerHTML = voltar + "<div class='geral-cabecalho'><h2>Minha semana</h2></div><div id='geral-topo'></div><div id='geral'></div>";
       const gt = document.getElementById("geral-topo");
       G.frase = escolherFraseDia();
       carregarCorPrincipal().then(() => { renderFraseGeral(); renderCorGeral(); });
@@ -1365,6 +1383,59 @@
   }
 
   const MC = { ano: null, mes: null };
+  const PALETAS = [
+    { nome: "Algodão", principal: "#770523", fundo: "#F8F3EA" },
+    { nome: "Pistache", principal: "#5E7A55", fundo: "#F3F5EC" },
+    { nome: "Lavanda", principal: "#6B5B8C", fundo: "#F5F2F8" },
+    { nome: "Terracota", principal: "#A4543A", fundo: "#FBF1EA" },
+    { nome: "Mar", principal: "#2F6B7A", fundo: "#EEF5F6" },
+    { nome: "Ameixa", principal: "#7A3E63", fundo: "#F8F0F4" }
+  ];
+  const PL = { atual: null };
+  function paletaDoMes() { return PALETAS[new Date().getMonth() % PALETAS.length]; }
+  function aplicarPaleta(p) {
+    if (!p) return;
+    PL.atual = p;
+    document.documentElement.style.setProperty("--burgundy", p.principal);
+    document.body.style.setProperty("background", p.fundo, "important");
+    const tc = document.querySelector("meta[name='theme-color']");
+    if (tc) tc.setAttribute("content", p.principal);
+  }
+  async function carregarPaleta() {
+    if (!usuario) return;
+    try {
+      const d = await colecao("config").doc("app").get();
+      const nome = d.exists ? d.data().paleta : null;
+      aplicarPaleta((nome && PALETAS.find(x => x.nome === nome)) || paletaDoMes());
+    } catch (e) { aplicarPaleta(paletaDoMes()); }
+  }
+  async function escolherPaleta(i) {
+    const p = PALETAS[i];
+    aplicarPaleta(p);
+    await colecao("config").doc("app").set({ paleta: p.nome }, { merge: true }).catch(err => mostrarErro(err.message));
+    renderInicio();
+  }
+  function renderInicio() {
+    const el = document.getElementById("inicio");
+    if (!el) return;
+    if (MC.ano === null) { const h = new Date(); MC.ano = h.getFullYear(); MC.mes = h.getMonth(); }
+    const hoje = new Date();
+    const data = capitalizar(hoje.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }));
+    const tiles = SECOES.filter(x => x.id !== "inicio").map((x, i) =>
+      "<button class='inicio-tile' data-acao='ir-secao' data-id='" + x.id + "' style='opacity:" + (1 - (i % 3) * 0.1) + "'><span class='inicio-icone'>" + x.icone + "</span><strong>" + esc(x.nome) + "</strong></button>").join("");
+    const pals = PALETAS.map((p, i) => "<button class='pal" + (PL.atual && PL.atual.nome === p.nome ? " ativa" : "") + "' data-acao='pal' data-i='" + i + "' style='background:" + p.principal + "' aria-label='Paleta " + p.nome + "'></button>").join("");
+    el.innerHTML = "<div class='inicio-data'>" + data + "</div>" +
+      htmlFraseFaixa() +
+      "<div class='inicio-grid'>" + tiles + "</div>" +
+      "<div class='inicio-duas'><div>" + htmlLembretesResumo() + "</div><div>" + htmlCalMini(MC.ano, MC.mes) + "</div></div>" +
+      "<div class='bloco'><h3>Paleta do mês</h3><div class='pal-linha'>" + pals + "</div><p class='vazio' style='text-align:left'>" + (PL.atual ? PL.atual.nome : "") + "</p></div>";
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest("[data-acao='ir-secao'], [data-acao='pal']");
+    if (!t) return;
+    if (t.dataset.acao === "ir-secao") return irPara(t.dataset.id);
+    escolherPaleta(Number(t.dataset.i));
+  });
 
   function colunasDoDia(evs) {
     const ord = evs.slice().sort((a, b) => minutos(a.inicio) - minutos(b.inicio));
@@ -5616,7 +5687,7 @@
 
   telaGrande.addEventListener("change", () => {
     if (!usuario) return;
-    if (!secaoAtual) secaoAtual = "geral";
+    if (!secaoAtual) secaoAtual = "inicio";
     desenharMenu();
     desenharMain();
   });
