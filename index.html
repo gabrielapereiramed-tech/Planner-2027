@@ -840,6 +840,9 @@
   .metas-cabeca { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
   .metas-cabeca h2 { margin: 0; }
   .mt-card svg, .mt-det-topo svg { flex-shrink: 0; }
+  .geral-layout { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) !important; }
+  .geral-faixa { margin-bottom: 0; }
+  @media (max-width: 719px) { .geral-layout { grid-template-columns: 1fr !important; } }
 </style>
 </head>
 <body>
@@ -1097,7 +1100,7 @@
       renderCorGeral();
       gt.onclick = e => { if (e.target.closest("[data-acao='frase-nova']")) { G.frase = escolherFraseDia(G.frase); renderFraseGeral(); } };
       const g = document.getElementById("geral");
-      g.onclick = tratarCliqueGeral;
+      g.onclick = e => { if (e.target.closest("[data-acao='frase-nova']")) { G.frase = escolherFraseDia(G.frase); renderGeral(); return; } tratarCliqueGeral(e); };
       g.oninput = tratarEntradaGeral;
       g.onchange = tratarEntradaGeral;
       G.offset = 0;
@@ -1605,15 +1608,18 @@
     if (el) el.innerHTML = "<div class='cor-canto'><small>Cor principal</small>" + htmlSeletorCor("cp", CP.cor, null) + "</div>";
   }
 
-  function renderFraseGeral() {
-    const el = document.getElementById("geral-topo");
-    if (!el) return;
+  function htmlFraseFaixa() {
     const hoje = new Date();
     const data = capitalizar(hoje.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
-    el.innerHTML = "<div class='geral-faixa'><div><small class='geral-data-faixa'>" + data + "</small>" +
+    return "<div class='geral-faixa'><div><small class='geral-data-faixa'>" + data + "</small>" +
       "<p class='geral-frase-faixa'>" + esc(G.frase) + "</p></div>" +
       "<button class='geral-btn-faixa' data-acao='frase-nova'>✦ Outra frase</button></div>";
   }
+  function renderFraseGeral() {
+    const el = document.getElementById("geral-topo");
+    if (el) el.innerHTML = "";
+  }
+
 
 
   function renderGeral() {
@@ -1625,10 +1631,10 @@
     const fim = somar(ini, 6);
     const hoje = hojeISO();
     const atual = G.offset === 0;
-    const PX = pxParaTopo(el, 150);
+    const PX = pxParaTopo(el, 150) * 1.3;
     const altura = (FIM_MIN - INICIO_MIN) / 60 * PX;
 
-    let h = "<div class='geral-layout'><div class='geral-esq'>" + htmlLembretesResumo() +
+    let h = "<div class='geral-layout'><div class='geral-esq'>" + htmlFraseFaixa() + htmlLembretesResumo() +
       "<div class='bloco'><div class='habitos-topo'><div class='nav' style='margin:0;flex:1'>" +
         "<button class='icone' data-acao='cal-nav' data-d='-1' aria-label='Mês anterior'>‹</button>" +
         "<strong>" + capitalizar(MESES[MC.mes]) + " de " + MC.ano + "</strong>" +
