@@ -866,7 +866,7 @@
   .inicio-tile strong { font-size: 0.8rem !important; }
   .inicio-icone svg { width: 22px !important; height: 22px !important; }
   @media (max-width: 719px) { .inicio-grid { gap: 8px !important; } .inicio-tile { min-height: 84px !important; padding: 10px 8px !important; border-radius: 16px !important; } }
-  .bloco, .mt-card, .mt-detalhe, .fin-card, .cx-card, .inicio-tile, .geral-faixa-borda { background: #FBF6EE !important; }
+  .bloco, .mt-card, .mt-detalhe, .fin-card, .cx-card, .inicio-tile, .geral-faixa-borda { background: #FFFFFF !important; }
   .inicio-tile { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 6px; text-align: center; color: #3A2A2F !important; border: 1px solid #EADCE0 !important; border-radius: 18px !important; min-height: 130px !important; padding: 14px 10px !important; }
   .inicio-icone { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
   .inicio-icone svg { width: 22px; height: 22px; }
@@ -876,6 +876,9 @@
   .pal-item small { display: block; color: #7A5560; font-size: 0.75rem; margin-bottom: 4px; }
   .chip-acao.ok, .foco-start, .mt-estado.on, .cal-dia.hoje, .add-bordo-sm { color: var(--on-burgundy) !important; }
   .cal-dia.hoje, .add-bordo-sm { background: var(--burgundy) !important; }
+  .calendario .cal-dia { border: none !important; background: transparent !important; box-shadow: none !important; }
+  .calendario .cal-dia.hoje { border-radius: 50% !important; background: var(--burgundy) !important; color: var(--on-burgundy) !important; width: 32px !important; height: 32px !important; min-height: 0 !important; aspect-ratio: 1 / 1; padding: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; margin: 0 auto; }
+  .pk-num { font-size: 0.68rem !important; }
 </style>
 </head>
 <body>
@@ -1453,9 +1456,9 @@
     const data = capitalizar(hoje.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }));
     const cores = PL.cores || PAL_PADRAO;
     const tiles = SECOES.filter(x => x.id !== "inicio").map((x, i) => {
-      const cor = cores[i % cores.length];
+      const cor = cores[0];
       return "<button class='inicio-tile' data-acao='ir-secao' data-id='" + x.id + "' style='border-top:6px solid " + cor + "'>" +
-        "<span class='inicio-icone' style='background:" + cor + "26;color:" + cor + "'>" + x.icone + "</span>" +
+        "<span class='inicio-icone' style='background:" + cor + "26;color:var(--burgundy)'>" + x.icone + "</span>" +
         "<strong>" + esc(x.nome) + "</strong><small>" + esc(atalhoDetalhe(x.id)) + "</small></button>";
     }).join("");
     const pal = ["Principal", "Secundária", "Detalhe", "Destaque"].map((nome, k) =>
@@ -4465,19 +4468,17 @@
     }).join("") + "</div>";
   }
   function pkRenderHora(ov) {
-    const pm = PK.h >= 12;
-    const h12 = PK.h % 12 === 0 ? 12 : PK.h % 12;
     if (PK.passo === "min") {
       const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map(m => ({ v: m, t: pad(m) }));
       ov.innerHTML = "<div class='pk-card pk-relogio-card'><div class='pk-topo'><strong>" + pad(PK.h) + ":" + pad(PK.m) + "</strong></div>" +
         pkFace(mins, PK.m, "data-pkmi") + "<div class='pk-rodape'><button class='pk-btn' data-pkx='voltar'>voltar</button><button class='pk-btn' data-pkx='fechar'>fechar</button></div></div>";
     } else {
-      const nums = Array.from({ length: 12 }, (_, i) => ({ v: i + 1, t: String(i + 1) }));
-      ov.innerHTML = "<div class='pk-card pk-relogio-card'><div class='pk-topo'><strong>" + pad(PK.h) + ":" + pad(PK.m) + "</strong>" +
-        "<div class='pk-ampm'><button class='pk-link' data-pkap='am'" + (!pm ? " style='font-weight:700'" : "") + ">manhã</button><button class='pk-link' data-pkap='pm'" + (pm ? " style='font-weight:700'" : "") + ">tarde</button></div></div>" +
-        pkFace(nums, h12, "data-pkh12") + "<div class='pk-rodape'><button class='pk-btn' data-pkx='fechar'>fechar</button></div></div>";
+      const horas = Array.from({ length: 24 }, (_, i) => ({ v: (i + 1) % 24, t: String(i + 1) }));
+      ov.innerHTML = "<div class='pk-card pk-relogio-card'><div class='pk-topo'><strong>" + pad(PK.h) + ":" + pad(PK.m) + "</strong></div>" +
+        pkFace(horas, PK.h, "data-pkh12") + "<div class='pk-rodape'><button class='pk-btn' data-pkx='fechar'>fechar</button></div></div>";
     }
   }
+
 
   function pkAbrir(input) {
     pkFechar();
@@ -4515,7 +4516,7 @@
         PK.mes = Number(d.pkm); PK.view = "dia"; return pkRenderData(ov, tipo);
       }
       if (d.pkap) { PK.h = (PK.h % 12) + (d.pkap === "pm" ? 12 : 0); pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkRenderHora(ov); }
-      if (d.pkh12) { PK.h = (Number(d.pkh12) % 12) + (PK.h >= 12 ? 12 : 0); PK.passo = "min"; pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkRenderHora(ov); }
+      if (d.pkh12 !== undefined) { PK.h = Number(d.pkh12) % 24; PK.passo = "min"; pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkRenderHora(ov); }
       if (d.pkmi !== undefined) { PK.m = Number(d.pkmi); pkSetValor(PK.alvo, pad(PK.h) + ":" + pad(PK.m)); return pkFechar(); }
     };
   }
