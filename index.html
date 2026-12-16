@@ -867,6 +867,17 @@
   .inicio-tile strong { font-size: 0.8rem !important; }
   .inicio-icone svg { width: 22px !important; height: 22px !important; }
   @media (max-width: 719px) { .inicio-grid { gap: 8px !important; } .inicio-tile { min-height: 84px !important; padding: 10px 8px !important; border-radius: 16px !important; } }
+  body, main, .conteudo { background: #F8F3EA !important; }
+  .bloco, .mt-card, .mt-detalhe, .fin-card, .cx-card, .inicio-tile, .geral-faixa-borda { background: #FBF6EE !important; }
+  .inicio-tile { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 6px; text-align: center; color: #3A2A2F !important; border: 1px solid #EADCE0 !important; border-radius: 18px !important; min-height: 130px !important; padding: 14px 10px !important; }
+  .inicio-icone { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .inicio-icone svg { width: 22px; height: 22px; }
+  .inicio-tile strong { font-size: 0.86rem; font-weight: 700; }
+  .inicio-tile small { font-size: 0.7rem; color: #7A5560; line-height: 1.2; }
+  .pal-grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+  .pal-item small { display: block; color: #7A5560; font-size: 0.75rem; margin-bottom: 4px; }
+  .chip-acao.ok, .foco-start, .mt-estado.on, .cal-dia.hoje, .add-bordo-sm { color: var(--on-burgundy) !important; }
+  .cal-dia.hoje, .add-bordo-sm { background: var(--burgundy) !important; }
 </style>
 </head>
 <body>
@@ -1113,6 +1124,7 @@
   }
 
   function desenharMain() {
+    if (PL.cores) aplicarPaleta(PL.cores);
     if (pararEscuta) { pararEscuta(); pararEscuta = null; }
     const main = document.getElementById("main");
     const secao = SECOES.find(s => s.id === secaoAtual);
@@ -1388,58 +1400,52 @@
   }
 
   const MC = { ano: null, mes: null };
-  const PALETAS = [
-    { nome: "Algodão", principal: "#770523", fundo: "#F8F3EA" },
-    { nome: "Pistache", principal: "#5E7A55", fundo: "#F3F5EC" },
-    { nome: "Lavanda", principal: "#6B5B8C", fundo: "#F5F2F8" },
-    { nome: "Terracota", principal: "#A4543A", fundo: "#FBF1EA" },
-    { nome: "Mar", principal: "#2F6B7A", fundo: "#EEF5F6" },
-    { nome: "Ameixa", principal: "#7A3E63", fundo: "#F8F0F4" }
-  ];
-  const PL = { atual: null };
-  function paletaDoMes() { return PALETAS[new Date().getMonth() % PALETAS.length]; }
-  function aplicarPaleta(p) {
-    if (!p) return;
-    PL.atual = p;
-    document.documentElement.style.setProperty("--burgundy", p.principal);
-    document.body.style.setProperty("background", p.fundo, "important");
+  // ---------- Paleta do planner: várias cores, escolhidas por código, salvas e aplicadas em tudo ----------
+  const PAL_PADRAO = ["#770523", "#D0D996", "#FAD2E1", "#D81A67"];
+  const PL = { cores: null };
+  function aplicarPaleta(cores) {
+    if (!Array.isArray(cores) || !cores.length) return;
+    PL.cores = cores.slice(0, 4).concat(PAL_PADRAO.slice(cores.length, 4));
+    const st = document.documentElement.style;
+    PL.cores.forEach((c, k) => st.setProperty(k === 0 ? "--burgundy" : "--pal" + (k + 1), c));
+    st.setProperty("--on-burgundy", textoSobre(PL.cores[0]));
     const tc = document.querySelector("meta[name='theme-color']");
-    if (tc) tc.setAttribute("content", p.principal);
+    if (tc) tc.setAttribute("content", PL.cores[0]);
   }
   async function carregarPaleta() {
     if (!usuario) return;
     try {
       const d = await colecao("config").doc("app").get();
-      const nome = d.exists ? d.data().paleta : null;
-      if (nome === "Personalizada" && d.data().paletaCor) return aplicarPaleta(paletaCustom(d.data().paletaCor));
-      aplicarPaleta((nome && PALETAS.find(x => x.nome === nome)) || paletaDoMes());
-    } catch (e) { aplicarPaleta(paletaDoMes()); }
+      const c = d.exists ? d.data().paletaCores : null;
+      aplicarPaleta(Array.isArray(c) ? c : PAL_PADRAO);
+    } catch (e) { aplicarPaleta(PAL_PADRAO); }
   }
-  function paletaCustom(hex) {
-    const n = parseInt(hex.slice(1), 16);
-    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-    const mix = c => Math.round(c + (255 - c) * 0.93);
-    const fundo = "#" + [mix(r), mix(g), mix(b)].map(x => x.toString(16).padStart(2, "0")).join("");
-    return { nome: "Personalizada", principal: hex.toLowerCase(), fundo: fundo };
-  }
-  async function escolherPaletaCustom(hex) {
-    const p = paletaCustom(hex);
-    aplicarPaleta(p);
-    await colecao("config").doc("app").set({ paleta: "Personalizada", paletaCor: p.principal }, { merge: true }).catch(err => mostrarErro(err.message));
-    renderInicio();
+  async function salvarPaleta() {
+    await colecao("config").doc("app").set({ paletaCores: PL.cores }, { merge: true }).catch(err => mostrarErro(err.message));
   }
   document.addEventListener("change", e => {
-    const c = e.target.dataset && e.target.dataset.campo;
-    if (c !== "pal-cor" && c !== "pal-hex") return;
+    const d = e.target.dataset || {};
+    if (d.campo !== "pal-cor" && d.campo !== "pal-hex") return;
     const v = e.target.value.trim();
     if (!/^#[0-9a-fA-F]{6}$/.test(v)) { mostrarErro("Use o formato #RRGGBB, por exemplo #770523."); return; }
-    escolherPaletaCustom(v);
-  });
-  async function escolherPaleta(i) {
-    const p = PALETAS[i];
-    aplicarPaleta(p);
-    await colecao("config").doc("app").set({ paleta: p.nome }, { merge: true }).catch(err => mostrarErro(err.message));
+    const novas = (PL.cores || PAL_PADRAO).slice();
+    novas[Number(d.i)] = v.toLowerCase();
+    aplicarPaleta(novas);
+    salvarPaleta();
     renderInicio();
+  });
+  function atalhoDetalhe(id) {
+    const hoje = hojeEstudo();
+    try {
+      if (id === "geral" || id === "bora") return (G.compromissos || []).filter(c => c.dataISO === hoje).length + " compromissos hoje";
+      if (id === "estudos") return (RV.lista || []).filter(r => r.dataPrevista === hoje && r.status !== "feito").length + " revisões hoje";
+      if (id === "foco") return tmHumano((ES.lista || []).filter(x => x.dataISO === hoje && String(x.metodo || "").indexOf("foco") === 0).reduce((a, x) => a + Number(x.ms || 0), 0)) + " de foco";
+      if (id === "metas") return (MT.lista || []).filter(m => m.prioridade).length + " prioritárias";
+      if (id === "trabalho") return (CR.encomendas || []).filter(e => !e.entregue).length + " encomendas em andamento";
+      if (id === "lembretes") return (LB.lista || []).filter(l => !l.feito && l.dataISO === hoje).length + " para hoje";
+      if (id === "pessoal") return (H.lista || []).length + " hábitos";
+    } catch (e) { }
+    return "";
   }
   function renderInicio() {
     const el = document.getElementById("inicio");
@@ -1447,24 +1453,34 @@
     if (MC.ano === null) { const h = new Date(); MC.ano = h.getFullYear(); MC.mes = h.getMonth(); }
     const hoje = new Date();
     const data = capitalizar(hoje.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }));
-    const tiles = SECOES.filter(x => x.id !== "inicio").map((x, i) =>
-      "<button class='inicio-tile' data-acao='ir-secao' data-id='" + x.id + "' style='opacity:" + (1 - (i % 3) * 0.1) + "'><span class='inicio-icone'>" + x.icone + "</span><strong>" + esc(x.nome) + "</strong></button>").join("");
-    const pals = PALETAS.map((p, i) => "<button class='pal" + (PL.atual && PL.atual.nome === p.nome ? " ativa" : "") + "' data-acao='pal' data-i='" + i + "' style='background:" + p.principal + "' aria-label='Paleta " + p.nome + "'></button>").join("");
+    const cores = PL.cores || PAL_PADRAO;
+    const tiles = SECOES.filter(x => x.id !== "inicio").map((x, i) => {
+      const cor = cores[i % cores.length];
+      return "<button class='inicio-tile' data-acao='ir-secao' data-id='" + x.id + "' style='border-top:6px solid " + cor + "'>" +
+        "<span class='inicio-icone' style='background:" + cor + "26;color:" + cor + "'>" + x.icone + "</span>" +
+        "<strong>" + esc(x.nome) + "</strong><small>" + esc(atalhoDetalhe(x.id)) + "</small></button>";
+    }).join("");
+    const pal = ["Principal", "Secundária", "Detalhe", "Destaque"].map((nome, k) =>
+      "<div class='pal-item'><small>" + nome + "</small>" + htmlSeletorCor("pal", cores[k], k) + "</div>").join("");
     el.innerHTML = "<div class='inicio-data'>" + data + "</div>" +
       htmlFraseFaixa() +
       "<div class='inicio-grid'>" + tiles + "</div>" +
-      "<div class='inicio-duas'><div>" + htmlLembretesResumo() + "</div><div class='bloco'><div class='habitos-topo'><div class='nav' style='margin:0;flex:1'>" +
+      "<div class='inicio-duas'><div>" + htmlLembretesResumo() + "</div>" +
+        "<div class='bloco'><div class='habitos-topo'><div class='nav' style='margin:0;flex:1'>" +
         "<button class='icone' data-acao='cal-nav' data-d='-1' aria-label='Mês anterior'>‹</button>" +
         "<strong>" + capitalizar(MESES[MC.mes]) + " de " + MC.ano + "</strong>" +
         "<button class='icone' data-acao='cal-nav' data-d='1' aria-label='Próximo mês'>›</button></div></div>" +
         "<div class='calendario'>" + htmlCalMini(MC.ano, MC.mes) + "</div></div></div>" +
-      "<div class='bloco'><h3>Paleta do mês</h3>" + htmlSeletorCor("pal", (PL.atual || paletaDoMes()).principal, null) + "<p class='vazio' style='text-align:left'>cor principal · o fundo acompanha</p></div>";
+      "<div class='bloco'><h3>Paleta do planner</h3><div class='pal-grade'>" + pal + "</div>" +
+        "<div class='centro'><button class='secundario' data-acao='pal-padrao'>voltar à paleta padrão</button></div></div>";
   }
   document.addEventListener("click", e => {
-    const t = e.target.closest("[data-acao='ir-secao'], [data-acao='pal']");
+    const t = e.target.closest("[data-acao='ir-secao'], [data-acao='pal-padrao']");
     if (!t) return;
     if (t.dataset.acao === "ir-secao") return irPara(t.dataset.id);
-    escolherPaleta(Number(t.dataset.i));
+    aplicarPaleta(PAL_PADRAO);
+    salvarPaleta();
+    renderInicio();
   });
 
   function colunasDoDia(evs) {
