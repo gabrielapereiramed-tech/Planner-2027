@@ -848,7 +848,6 @@
   .mt-aviso { font-size: 0.85rem; color: var(--burgundy); margin: 8px 0; }
   h2, .metas-cabeca h2, .mt-det-nome, .foco-titulo { font-family: Poppins, system-ui, sans-serif !important; font-style: normal !important; font-weight: 600 !important; }
   #geral .cal-dia.hoje { width: 34px !important; height: 34px !important; aspect-ratio: 1 / 1; padding: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; border-radius: 50% !important; }
-  body { background: #F8F3EA !important; }
   .bloco, .mt-card, .mt-detalhe, .fin-card, .cx-card { background: #FBF6EE !important; }
   #geral .geral-faixa, #geral .geral-esq { display: none !important; }
   .geral-layout { grid-template-columns: 1fr !important; }
@@ -867,7 +866,6 @@
   .inicio-tile strong { font-size: 0.8rem !important; }
   .inicio-icone svg { width: 22px !important; height: 22px !important; }
   @media (max-width: 719px) { .inicio-grid { gap: 8px !important; } .inicio-tile { min-height: 84px !important; padding: 10px 8px !important; border-radius: 16px !important; } }
-  body, main, .conteudo { background: #F8F3EA !important; }
   .bloco, .mt-card, .mt-detalhe, .fin-card, .cx-card, .inicio-tile, .geral-faixa-borda { background: #FBF6EE !important; }
   .inicio-tile { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 6px; text-align: center; color: #3A2A2F !important; border: 1px solid #EADCE0 !important; border-radius: 18px !important; min-height: 130px !important; padding: 14px 10px !important; }
   .inicio-icone { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
@@ -1425,11 +1423,11 @@
   }
   document.addEventListener("change", e => {
     const d = e.target.dataset || {};
-    if (d.campo !== "pal-cor" && d.campo !== "pal-hex") return;
+    if (d.campo !== "cp-cor" && d.campo !== "cp-hex") return;
     const v = e.target.value.trim();
     if (!/^#[0-9a-fA-F]{6}$/.test(v)) { mostrarErro("Use o formato #RRGGBB, por exemplo #770523."); return; }
     const novas = (PL.cores || PAL_PADRAO).slice();
-    novas[Number(d.i)] = v.toLowerCase();
+    novas[0] = v.toLowerCase();
     aplicarPaleta(novas);
     salvarPaleta();
     renderInicio();
@@ -1471,8 +1469,7 @@
         "<strong>" + capitalizar(MESES[MC.mes]) + " de " + MC.ano + "</strong>" +
         "<button class='icone' data-acao='cal-nav' data-d='1' aria-label='Próximo mês'>›</button></div></div>" +
         "<div class='calendario'>" + htmlCalMini(MC.ano, MC.mes) + "</div></div></div>" +
-      "<div class='bloco'><h3>Paleta do planner</h3><div class='pal-grade'>" + pal + "</div>" +
-        "<div class='centro'><button class='secundario' data-acao='pal-padrao'>voltar à paleta padrão</button></div></div>";
+      "<div class='bloco'><h3>Cor principal</h3>" + htmlSeletorCor("cp", (PL.cores || PAL_PADRAO)[0], null) + "</div>";
   }
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-acao='ir-secao'], [data-acao='pal-padrao']");
