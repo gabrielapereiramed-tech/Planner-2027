@@ -879,6 +879,14 @@
   .calendario .cal-dia { border: none !important; background: transparent !important; box-shadow: none !important; }
   .calendario .cal-dia.hoje { border-radius: 50% !important; background: var(--burgundy) !important; color: var(--on-burgundy) !important; width: 32px !important; height: 32px !important; min-height: 0 !important; aspect-ratio: 1 / 1; padding: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; margin: 0 auto; }
   .pk-num { font-size: 0.68rem !important; }
+  .mt-obj { border-top: 1px solid #F1ECE4; padding: 8px 0; }
+  .mt-frase { font-family: Georgia, serif; font-style: italic; margin: 0 0 6px; font-size: 1rem; }
+  .mt-meses { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  .mes { border: 1px solid #D9CFC0; background: #FFFFFF; color: #6B6259; border-radius: 999px; width: 30px; height: 30px; padding: 0; font-size: 0.72rem; font-family: inherit; }
+  .mes.on { background: var(--burgundy); border-color: var(--burgundy); color: var(--on-burgundy); }
+  .mt-meses-txt { color: #6B6259; font-size: 0.75rem; }
+  .menu .item, .menu .item span, .menu .menu-topo { font-weight: 700 !important; }
+  .fin-card strong, .cx-card strong, .fin-card b, .cx-card b, .cr-kpi strong, .cr-resumo strong, .cr-card strong { font-family: Poppins, system-ui, sans-serif !important; font-style: normal !important; font-weight: 600 !important; }
 </style>
 </head>
 <body>
@@ -4473,9 +4481,13 @@
       ov.innerHTML = "<div class='pk-card pk-relogio-card'><div class='pk-topo'><strong>" + pad(PK.h) + ":" + pad(PK.m) + "</strong></div>" +
         pkFace(mins, PK.m, "data-pkmi") + "<div class='pk-rodape'><button class='pk-btn' data-pkx='voltar'>voltar</button><button class='pk-btn' data-pkx='fechar'>fechar</button></div></div>";
     } else {
-      const horas = Array.from({ length: 24 }, (_, i) => ({ v: (i + 1) % 24, t: String(i + 1) }));
+      const btn = (k, x, y) => "<button class='pk-num" + ((k % 24) === PK.h ? " sel" : "") + "' style='left:" + x.toFixed(2) + "%;top:" + y.toFixed(2) + "%' data-pkh12='" + (k % 24) + "'>" + k + "</button>";
+      const pos = (idx, raio) => { const ang = (idx / 12) * 2 * Math.PI - Math.PI / 2; return [50 + raio * Math.cos(ang), 50 + raio * Math.sin(ang)]; };
+      let botoes = "";
+      for (let k = 1; k <= 12; k++) { const [x, y] = pos(k - 1, 42); botoes += btn(k, x, y); }
+      for (let k = 13; k <= 24; k++) { const [x, y] = pos(k - 13, 24); botoes += btn(k, x, y); }
       ov.innerHTML = "<div class='pk-card pk-relogio-card'><div class='pk-topo'><strong>" + pad(PK.h) + ":" + pad(PK.m) + "</strong></div>" +
-        pkFace(horas, PK.h, "data-pkh12") + "<div class='pk-rodape'><button class='pk-btn' data-pkx='fechar'>fechar</button></div></div>";
+        "<div class='pk-face'>" + botoes + "</div><div class='pk-rodape'><button class='pk-btn' data-pkx='fechar'>fechar</button></div></div>";
     }
   }
 
@@ -4746,7 +4758,7 @@
     const soma = (arv || []).reduce((a, n) => a + (Number(n.peso) || 0), 0);
     return (itens || "<p class='vazio'>" + vazio + "</p>") +
       (editando ? "<div class='mt-soma" + (Math.round(soma) === 100 || !(arv || []).length ? "" : " alerta") + "'>soma dos itens: " + Math.round(soma) + "%</div>" +
-        "<div class='centro'><button class='mini' data-acao='mt-raiz' data-ctx='" + ctx + "' aria-label='Novo item'>+ item</button></div>" : "");
+        "<div class='centro'><button class='mini' data-acao='mt-raiz' data-ctx='" + ctx + "' aria-label='Nova tarefa'>+ tarefa</button></div>" : "");
   }
   function mtArvoreCtx(m, ctx) { return (!ctx || ctx === "m") ? m.arvore : m.periodos[Number(ctx.slice(1))].arvore; }
   function mtCaminhoGet(arv, cam) { let lista = arv, no = null; cam.split(".").map(Number).forEach(i => { no = lista[i]; lista = no.filhos || []; }); return no; }
@@ -4797,7 +4809,7 @@
     const ed = MT.editando;
     let corpo = "";
     if (m.modo === "arvore") {
-      corpo = "<div class='bloco'><h3>Itens</h3>" + mtArvoreHtml(m.arvore, ed, "Nenhum item ainda. Toque em Editar para montar.", "m") + "</div>";
+      corpo = "<div class='bloco'><h3>Tarefas gerais</h3>" + mtArvoreHtml(m.arvore, ed, "Nenhuma tarefa geral ainda. Toque em Editar para montar.", "m") + "</div>";
     } else if (m.modo === "valor") {
       corpo = "<div class='bloco'><h3>Valor guardado</h3><p class='mt-valor'>R$ " + Number(m.guardado || 0).toFixed(2).replace(".", ",") + " de R$ " + Number(m.alvo || 0).toFixed(2).replace(".", ",") + "</p>" +
         (ed ? "" : "") + "<div class='ag-linha'><input type='number' inputmode='decimal' step='0.01' placeholder='Somar valor' data-campo='mt-soma-valor'><button class='mini' data-acao='mt-somar' data-tipo='valor'>+</button></div></div>";
@@ -4809,7 +4821,7 @@
     }
     let periodos = "";
     if (m.modo === "arvore") {
-      periodos = "<div class='bloco'><h3>Períodos</h3>" +
+      periodos = mtRecorrentesHtml(m, ed) + "<div class='bloco'><h3>Períodos</h3>" +
         (m.periodos.length ? m.periodos.map((per, pi) =>
           "<div class='mt-periodo'><div class='mt-per-topo'><strong>" + esc(per.nome) + "</strong><small>" + Math.round(per.peso) + "% da meta · " + Math.round(mtProgArvore(per.arvore)) + "% feito</small></div>" +
           mtArvoreHtml(per.arvore, ed, "Sem itens neste período.", "p" + pi) +
@@ -4835,11 +4847,29 @@
     el.innerHTML = "<div class='mt-detalhe' style='border-top:6px solid " + cor + "'>" +
       "<div class='mt-det-topo'>" + mtAnel(p, cor) + "<div class='mt-det-txt'><h2 class='mt-det-nome'>" + esc(m.nome) + "</h2><small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + " · " + MT_MODOS[m.modo] + "</small></div></div>" +
       estados + "</div>" +
-      mtAcoesTopo(ed) + extras + corpo + periodos +
+      mtAcoesTopo(ed) + extras + corpo + mtObjetivosHtml(m, ed) + periodos +
       "<div class='bloco'><h3>Notas</h3><textarea placeholder='o que aprendeu, o que travou, o que muda' data-campo='mt-notas'>" + esc(m.notas || "") + "</textarea></div>" +
       acoes;
   }
   function mtAcoesTopo(ed) { return ""; }
+  const MT_MESES_CURTO = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+  function mtObjetivosHtml(m, ed) {
+    const lista = (m.objetivos || []).map((o, i) => {
+      const meses = (o.meses || []).slice().sort((a, b) => a - b);
+      const chips = MT_MESES_CURTO.map((mm, k) => "<button class='mes" + (meses.indexOf(k + 1) >= 0 ? " on" : "") + "' data-acao='mt-obj-mes' data-i='" + i + "' data-mes='" + (k + 1) + "'>" + mm + "</button>").join("");
+      return "<div class='mt-obj'><p class='mt-frase'>" + esc(o.texto) + "</p>" +
+        (ed ? "<div class='mt-meses'>" + chips + "</div><button class='mini' data-acao='mt-obj-del' data-i='" + i + "'>excluir</button>"
+            : (meses.length ? "<small class='mt-meses-txt'>meses: " + meses.map(x => MT_MESES_CURTO[x - 1]).join(" · ") + "</small>" : "")) + "</div>";
+    }).join("");
+    const add = ed ? "<div class='ag-linha'><input placeholder='Frase de direção (ex.: priorizar a base antes de avançar)' data-campo='mt-obj-novo'><button class='mini' data-acao='mt-obj-add'>adicionar</button></div>" : "";
+    return "<div class='bloco'><h3>Objetivos de direção</h3>" + (lista || "<p class='vazio'>Nenhum objetivo de direção.</p>") + add + "</div>";
+  }
+  function mtRecorrentesHtml(m, ed) {
+    const lista = (m.recorrentes || []).map((r, i) => "<div class='mt-linha'><span class='mt-txt'>" + esc(r.texto) + "</span>" +
+      (ed ? "<button class='mini' data-acao='mt-rec-del' data-i='" + i + "'>×</button>" : "") + "</div>").join("");
+    const add = ed ? "<div class='ag-linha' style='margin-top:8px'><input placeholder='Meta que se repete em cada período' data-campo='mt-rec-novo'><button class='mini' data-acao='mt-rec-add'>adicionar</button></div>" : "";
+    return "<div class='bloco'><h3>Em cada período</h3>" + (lista || "<p class='vazio'>Nenhuma meta que se repete.</p>") + add + "</div>";
+  }
 
   async function mtSalvar(m, campos) {
     Object.assign(m, campos);
@@ -4868,7 +4898,7 @@
       else if (a === "mt-editar") { MT.editando = true; renderMetas(); }
       else if (a === "mt-editar-fim") { MT.editando = false; renderMetas(); }
       else if (a === "mt-marcar") { const no = mtCaminhoGet(mtArvoreCtx(m, el.dataset.ctx), el.dataset.cam); no.feito = !no.feito; await mtSalvarArvore(m); renderMetas(); }
-      else if (a === "mt-raiz") { const arv = mtArvoreCtx(m, el.dataset.ctx); arv.push({ id: mtId(), texto: "novo item", peso: 0, feito: false, filhos: [] }); mtEqualizar(arv); await mtSalvarArvore(m); renderMetas(); }
+      else if (a === "mt-raiz") { const arv = mtArvoreCtx(m, el.dataset.ctx); arv.push({ id: mtId(), texto: "nova tarefa", peso: 0, feito: false, filhos: [] }); mtEqualizar(arv); await mtSalvarArvore(m); renderMetas(); }
       else if (a === "mt-sub") { const no = mtCaminhoGet(mtArvoreCtx(m, el.dataset.ctx), el.dataset.cam); no.filhos = no.filhos || []; no.filhos.push({ id: mtId(), texto: "novo subitem", peso: 0, feito: false, filhos: [] }); mtEqualizar(no.filhos); await mtSalvarArvore(m); renderMetas(); }
       else if (a === "mt-del") {
         if (!(await confirmar("Excluir este item e seus subitens?"))) return;
@@ -4879,6 +4909,26 @@
         if (alvoLista.length) mtEqualizar(alvoLista);
         await mtSalvarArvore(m); renderMetas();
       }
+      else if (a === "mt-obj-add") {
+        const v = ((document.querySelector("[data-campo='mt-obj-novo']") || {}).value || "").trim();
+        if (!v) { mostrarErro("Escreva a frase de direção."); return; }
+        m.objetivos = (m.objetivos || []).concat([{ id: mtId(), texto: v, meses: [] }]);
+        await mtSalvar(m, { objetivos: m.objetivos }); renderMetas();
+      }
+      else if (a === "mt-obj-del") { m.objetivos.splice(Number(el.dataset.i), 1); await mtSalvar(m, { objetivos: m.objetivos }); renderMetas(); }
+      else if (a === "mt-obj-mes") {
+        const o = m.objetivos[Number(el.dataset.i)];
+        const mes = Number(el.dataset.mes);
+        o.meses = (o.meses || []).indexOf(mes) >= 0 ? o.meses.filter(x => x !== mes) : (o.meses || []).concat([mes]);
+        await mtSalvar(m, { objetivos: m.objetivos }); renderMetas();
+      }
+      else if (a === "mt-rec-add") {
+        const v = ((document.querySelector("[data-campo='mt-rec-novo']") || {}).value || "").trim();
+        if (!v) { mostrarErro("Escreva a meta."); return; }
+        m.recorrentes = (m.recorrentes || []).concat([{ id: mtId(), texto: v }]);
+        await mtSalvar(m, { recorrentes: m.recorrentes }); renderMetas();
+      }
+      else if (a === "mt-rec-del") { m.recorrentes.splice(Number(el.dataset.i), 1); await mtSalvar(m, { recorrentes: m.recorrentes }); renderMetas(); }
       else if (a === "mt-per-novo") { MT.novoPeriodo = { nome: "", qtd: "", total: "" }; renderMetas(); }
       else if (a === "mt-per-cancelar") { MT.novoPeriodo = null; renderMetas(); }
       else if (a === "mt-per-add") {
