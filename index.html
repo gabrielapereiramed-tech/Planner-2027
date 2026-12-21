@@ -911,6 +911,20 @@
     .cad-marcs { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid #E7E0D3; padding: 8px; }
     .cad-marc { border-radius: 999px; margin: 0; }
   }
+  .inicio-data { color: #2B2420 !important; }
+  .ag-evento { border: none !important; }
+  .ag-evento small { order: -1; font-size: 0.6rem; color: #6B6259; }
+  .ag-evento span { font-weight: 600; }
+  .ag-evento.curto small { order: 0; }
+  /* Menu lateral: texto e ícones com contraste automático conforme a cor principal */
+  .menu .menu-topo, .menu .item, .menu .item span, .menu .item.sair, .menu-toggle { color: var(--on-burgundy, #FFFFFF) !important; }
+  .menu .item, .menu .item span, .menu .menu-topo { font-weight: 500 !important; }
+  .menu .item svg { color: var(--on-burgundy, #FFFFFF) !important; background: rgba(127, 127, 127, 0.18) !important; }
+  .menu .item.ativo { background: rgba(127, 127, 127, 0.24) !important; }
+  .menu .item.sair { border-color: currentColor !important; }
+  .menu-toggle { background: rgba(127, 127, 127, 0.18) !important; }
+  /* Dias da semana do calendário na cor principal */
+  .cal-cab { color: var(--burgundy) !important; }
 </style>
 </head>
 <body>
@@ -1427,7 +1441,7 @@
       const cor = corDoCompromisso(c);
       const L = lay[c.id] || { col: 0, n: 1 };
       const lado = "left:calc(" + (L.col * 100 / L.n) + "% + 2px);right:calc(" + ((L.n - L.col - 1) * 100 / L.n) + "% + 2px);";
-      return "<button class='ag-evento" + (bruto < 36 ? " curto" : "") + "' data-acao='agenda-evento' data-id='" + c.id + "' style='top:" + top + "px;height:" + alt + "px;" + lado + "background:" + cor + ";color:" + textoSobre(cor) + "'>" +
+      return "<button class='ag-evento" + (bruto < 36 ? " curto" : "") + "' data-acao='agenda-evento' data-id='" + c.id + "' style='top:" + top + "px;height:" + alt + "px;" + lado + "background:color-mix(in srgb," + cor + " 20%,#FFFFFF);box-shadow:inset 4px 0 0 " + cor + ";color:#2B2420;border:none'>" +
         "<span>" + esc(c.titulo) + "</span><small>" + c.inicio + "–" + c.fim + "</small></button>";
     }).join("");
   }
@@ -1492,7 +1506,7 @@
       const cor = cores[0];
       return "<button class='inicio-tile' data-acao='ir-secao' data-id='" + x.id + "' style='border-top:6px solid " + cor + "'>" +
         "<span class='inicio-icone' style='background:" + cor + "26;color:var(--burgundy)'>" + x.icone + "</span>" +
-        "<strong>" + esc(x.nome) + "</strong><small>" + esc(atalhoDetalhe(x.id)) + "</small></button>";
+        "<strong>" + esc(x.nome) + "</strong></button>";
     }).join("");
     const pal = ["Principal", "Secundária", "Detalhe", "Destaque"].map((nome, k) =>
       "<div class='pal-item'><small>" + nome + "</small>" + htmlSeletorCor("pal", cores[k], k) + "</div>").join("");
@@ -1770,7 +1784,7 @@
   function htmlFraseFaixa() {
     const hoje = new Date();
     const data = capitalizar(hoje.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
-    return "<div class='geral-faixa'><div><small class='geral-data-faixa'>" + data + "</small>" +
+    return "<div class='geral-faixa'><div>" +
       "<p class='geral-frase-faixa'>" + esc(G.frase) + "</p></div>" +
       "<button class='geral-btn-faixa' data-acao='frase-nova'>✦ Outra frase</button></div>";
   }
