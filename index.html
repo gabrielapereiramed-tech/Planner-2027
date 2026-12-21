@@ -20,7 +20,7 @@
   :root {
     box-sizing: border-box;
     --creme: #FBF8EC;
-    --peony: #FAD2E1;
+    --peony: color-mix(in srgb, var(--burgundy) 18%, #FFFFFF);
     --burgundy: #770523;
     --pistachio: #D0D996;
     --fuchsia: var(--burgundy);
@@ -363,7 +363,7 @@
   .cx-card small { display: block; color: #6B6259; font-size: 0.75rem; }
   .cx-card strong { font-size: 1.05rem; }
   .cx-card.ganho { background: #D0D996; border-color: #D0D996; }
-  .cx-card.gasto { background: #FAD2E1; border-color: #FAD2E1; }
+  .cx-card.gasto { background: color-mix(in srgb, var(--burgundy) 18%, #FFFFFF); border-color: color-mix(in srgb, var(--burgundy) 18%, #FFFFFF); }
   .cx-form { background: #FFFFFF; border: 1px solid #E7E5E4; border-radius: 14px; padding: 1rem; margin-bottom: 1rem; }
   .cx-tipo { display: flex; gap: 0.4rem; margin-bottom: 0.6rem; }
   .cx-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0; border-bottom: 1px solid #EFECE6; }
@@ -570,7 +570,7 @@
   .es-dia { border: 1px solid #E7E5E4; border-radius: 10px; padding: 4px; background: #FFFFFF; min-height: 110px; cursor: pointer; overflow: hidden; font-size: 10px; text-align: left; }
   .es-dia.hoje { border: 2px solid var(--burgundy); }
 
-  .es-dia.sel { box-shadow: 0 0 0 2px #FAD2E1; }
+  .es-dia.sel { box-shadow: 0 0 0 2px color-mix(in srgb, var(--burgundy) 18%, #FFFFFF); }
   .es-numero { display: block; font-size: 12px; font-weight: 600; text-align: center; margin-bottom: 4px; }
   .es-dia.hoje .es-numero { color: var(--burgundy); font-weight: 700; }
   .es-periodo { margin-bottom: 4px; }
@@ -578,7 +578,7 @@
   .es-bloco-aula { border-radius: 6px; padding: 3px 4px; margin-bottom: 3px; line-height: 1.25; cursor: pointer; }
   .es-bloco-aula strong { display: block; font-size: 9px; }
   .es-bloco-aula span { font-size: 9px; color: #2B2420; }
-  .es-bloco-prova-cal { background: #FAD2E1; border: 2px solid #D81A67; border-radius: 8px; padding: 4px; margin-bottom: 4px; text-align: center; cursor: pointer; line-height: 1.25; }
+  .es-bloco-prova-cal { background: color-mix(in srgb, var(--burgundy) 18%, #FFFFFF); border: 2px solid var(--burgundy); border-radius: 8px; padding: 4px; margin-bottom: 4px; text-align: center; cursor: pointer; line-height: 1.25; }
   .es-bloco-prova-cal strong { display: block; font-size: 9px; color: var(--burgundy); }
   .es-bloco-prova-cal span { font-size: 8px; color: #6B6259; }
 
@@ -623,9 +623,9 @@
   .ag-linha > * { flex: 1 1 0; min-width: 0; }
   .ag-form input[type='date'], .ag-form input[type='month'] { width: 100%; max-width: 100%; }
 
-  .rev-topo-pre { background: #FAD2E1; border-left: 4px solid #D81A67; }
+  .rev-topo-pre { background: color-mix(in srgb, var(--burgundy) 18%, #FFFFFF); border-left: 4px solid var(--burgundy); }
   .rev-topo-pre strong { color: var(--burgundy); }
-  .rev-pre { border: 2px solid #D81A67; }
+  .rev-pre { border: 2px solid var(--burgundy); }
   .fin-cols-conta { grid-template-columns: auto 2fr 1.2fr 1fr 1fr 28px !important; }
   .ht-duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; width: 100%; }
   .ht-duas > div { min-width: 0; }
@@ -699,7 +699,7 @@
   .ck-caixa.ok { background: var(--burgundy); }
   .ck-texto { flex: 1; min-width: 120px; }
   .ck-feito .ck-texto { text-decoration: line-through; color: #6B6259; }
-  .ck-prova { border: 2px solid #D81A67; border-radius: 14px; padding: 10px; margin-top: 10px; }
+  .ck-prova { border: 2px solid var(--burgundy); border-radius: 14px; padding: 10px; margin-top: 10px; }
   .pk-ov { position: fixed; inset: 0; background: rgba(43, 36, 32, 0.35); display: flex; align-items: center; justify-content: center; z-index: 9999; }
   .pk-card { background: #FAF6F0; border: 1px solid #E7E5E4; border-radius: 18px; padding: 14px; width: min(320px, 90vw); max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
   .pk-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: var(--burgundy); }
@@ -887,6 +887,14 @@
   .mt-meses-txt { color: #6B6259; font-size: 0.75rem; }
   .menu .item, .menu .item span, .menu .menu-topo { font-weight: 700 !important; }
   .fin-card strong, .cx-card strong, .fin-card b, .cx-card b, .cr-kpi strong, .cr-resumo strong, .cr-card strong { font-family: Poppins, system-ui, sans-serif !important; font-style: normal !important; font-weight: 600 !important; }
+  .fin-card strong, .cx-card strong, .fin-card b, .cx-card b, .cr-kpi strong, .cr-resumo strong, .cr-card strong { font-size: 0.92em !important; }
+  /* Menu lateral: texto e ícones com contraste automático conforme a cor principal */
+  .menu .menu-topo, .menu .item, .menu .item span, .menu .item.sair, .menu-toggle { color: var(--on-burgundy, #FFFFFF) !important; }
+  .menu .item, .menu .item span, .menu .menu-topo { font-weight: 500 !important; }
+  .menu .item svg { color: var(--on-burgundy, #FFFFFF) !important; background: rgba(127, 127, 127, 0.18) !important; }
+  .menu .item.ativo { background: rgba(127, 127, 127, 0.24) !important; }
+  .menu .item.sair { border-color: currentColor !important; }
+  .menu-toggle { background: rgba(127, 127, 127, 0.18) !important; }
 </style>
 </head>
 <body>
@@ -903,7 +911,7 @@
     if (!b) {
       b = document.createElement("div");
       b.id = "erro-banner";
-      b.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;background:#D81A67;color:#fff;padding:8px 12px;border-radius:10px;font-size:12px;z-index:99;";
+      b.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;background:var(--burgundy);color:var(--on-burgundy,#fff);padding:8px 12px;border-radius:10px;font-size:12px;z-index:99;";
       b.onclick = () => b.remove();
       document.body.appendChild(b);
     }
@@ -4756,7 +4764,7 @@
     ctx = ctx || "m";
     const itens = (arv || []).map((n, i) => mtNoHtml(n, 0, [i], editando, ctx)).join("");
     const soma = (arv || []).reduce((a, n) => a + (Number(n.peso) || 0), 0);
-    return (itens || "<p class='vazio'>" + vazio + "</p>") +
+    return (itens || (editando ? "<p class='vazio'>" + vazio + "</p>" : "")) +
       (editando ? "<div class='mt-soma" + (Math.round(soma) === 100 || !(arv || []).length ? "" : " alerta") + "'>soma dos itens: " + Math.round(soma) + "%</div>" +
         "<div class='centro'><button class='mini' data-acao='mt-raiz' data-ctx='" + ctx + "' aria-label='Nova tarefa'>+ tarefa</button></div>" : "");
   }
@@ -4809,7 +4817,7 @@
     const ed = MT.editando;
     let corpo = "";
     if (m.modo === "arvore") {
-      corpo = "<div class='bloco'><h3>Tarefas gerais</h3>" + mtArvoreHtml(m.arvore, ed, "Nenhuma tarefa geral ainda. Toque em Editar para montar.", "m") + "</div>";
+      corpo = (ed || (m.arvore || []).length) ? "<div class='bloco'><h3>Tarefas gerais</h3>" + mtArvoreHtml(m.arvore, ed, "Nenhuma tarefa geral ainda. Toque em Editar para montar.", "m") + "</div>" : "";
     } else if (m.modo === "valor") {
       corpo = "<div class='bloco'><h3>Valor guardado</h3><p class='mt-valor'>R$ " + Number(m.guardado || 0).toFixed(2).replace(".", ",") + " de R$ " + Number(m.alvo || 0).toFixed(2).replace(".", ",") + "</p>" +
         (ed ? "" : "") + "<div class='ag-linha'><input type='number' inputmode='decimal' step='0.01' placeholder='Somar valor' data-campo='mt-soma-valor'><button class='mini' data-acao='mt-somar' data-tipo='valor'>+</button></div></div>";
@@ -4829,6 +4837,7 @@
           : "<p class='vazio'>Nenhum período. A meta vale como um todo.</p>") +
         (ed ? mtFormPeriodo() : "") +
         "</div>";
+      if (!ed && !m.periodos.length) periodos = mtRecorrentesHtml(m, ed);
     }
     const acoes = ed
       ? "<div class='mt-acoes'><button class='secundario' data-acao='mt-editar-fim'>concluir edição</button><button class='secundario' data-acao='mt-excluir'>excluir meta</button></div>"
@@ -4854,6 +4863,7 @@
   function mtAcoesTopo(ed) { return ""; }
   const MT_MESES_CURTO = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
   function mtObjetivosHtml(m, ed) {
+    if (!ed && !(m.objetivos || []).length) return "";
     const lista = (m.objetivos || []).map((o, i) => {
       const meses = (o.meses || []).slice().sort((a, b) => a - b);
       const chips = MT_MESES_CURTO.map((mm, k) => "<button class='mes" + (meses.indexOf(k + 1) >= 0 ? " on" : "") + "' data-acao='mt-obj-mes' data-i='" + i + "' data-mes='" + (k + 1) + "'>" + mm + "</button>").join("");
@@ -4865,6 +4875,7 @@
     return "<div class='bloco'><h3>Objetivos de direção</h3>" + (lista || "<p class='vazio'>Nenhum objetivo de direção.</p>") + add + "</div>";
   }
   function mtRecorrentesHtml(m, ed) {
+    if (!ed && !(m.recorrentes || []).length) return "";
     const lista = (m.recorrentes || []).map((r, i) => "<div class='mt-linha'><span class='mt-txt'>" + esc(r.texto) + "</span>" +
       (ed ? "<button class='mini' data-acao='mt-rec-del' data-i='" + i + "'>×</button>" : "") + "</div>").join("");
     const add = ed ? "<div class='ag-linha' style='margin-top:8px'><input placeholder='Meta que se repete em cada período' data-campo='mt-rec-novo'><button class='mini' data-acao='mt-rec-add'>adicionar</button></div>" : "";
