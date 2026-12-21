@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Planner 2027</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#770523">
+<meta name="theme-color" content=corPrincipalAtual()>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Planner">
@@ -199,9 +199,9 @@
   .aba.ativo { color: #2B2420; background: transparent; border-bottom-color: var(--burgundy); }
   .semana, .roleta { gap: 0.25rem; }
   .dia { border-radius: 12px; }
-  .dia.hoje { background: #F6E3EA; }
+  .dia.hoje { background: color-mix(in srgb, var(--burgundy) 12%, #FFFFFF); }
   .dia.sel { background: transparent; outline: 2px solid var(--burgundy); outline-offset: -2px; }
-  .dia.hoje.sel { background: #F6E3EA; }
+  .dia.hoje.sel { background: color-mix(in srgb, var(--burgundy) 12%, #FFFFFF); }
   .prog, .ex, .feito-card, .treino-item, .treino-item, .descanso {
     border-radius: 14px;
   }
@@ -895,6 +895,22 @@
   .menu .item.ativo { background: rgba(127, 127, 127, 0.24) !important; }
   .menu .item.sair { border-color: currentColor !important; }
   .menu-toggle { background: rgba(127, 127, 127, 0.18) !important; }
+  .cad { display: grid; grid-template-columns: 130px 1fr; border: 1px solid #E7E0D3; border-radius: 18px; overflow: hidden; background: #FFFFFF; margin: 10px 0; }
+  .cad-marcs { background: #F6F1E9; border-right: 1px solid #E7E0D3; padding: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+  .cad-marc { margin: 0 6px 0 0; background: #FFFFFF; border: none; border-radius: 10px 0 0 10px; text-align: right; padding: 8px 8px; font-family: inherit; width: auto; color: #2B2420; }
+  .cad-marc.on { background: var(--burgundy); color: var(--on-burgundy, #FFFFFF); }
+  .cad-marc small { display: block; font-size: 0.7rem; opacity: 0.85; }
+  .cad-add { padding: 6px; text-align: center; }
+  .cad-pag { padding: 14px 16px; min-width: 0; }
+  .cad-cab h3 { margin: 0; font-size: 1rem; }
+  .cad-cab small { color: #6B6259; font-size: 0.78rem; }
+  .cad-ed { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .cad-sec h4 { margin: 12px 0 4px; font-size: 0.85rem; color: #7A5560; }
+  @media (max-width: 600px) {
+    .cad { grid-template-columns: 1fr; }
+    .cad-marcs { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid #E7E0D3; padding: 8px; }
+    .cad-marc { border-radius: 999px; margin: 0; }
+  }
 </style>
 </head>
 <body>
@@ -1420,6 +1436,7 @@
   // ---------- Paleta do planner: várias cores, escolhidas por código, salvas e aplicadas em tudo ----------
   const PAL_PADRAO = ["#770523", "#D0D996", "#FAD2E1", "#D81A67"];
   const PL = { cores: null };
+  function corPrincipalAtual() { return (PL.cores && PL.cores[0]) || "#770523"; }
   function aplicarPaleta(cores) {
     if (!Array.isArray(cores) || !cores.length) return;
     PL.cores = cores.slice(0, 4).concat(PAL_PADRAO.slice(cores.length, 4));
@@ -1637,7 +1654,7 @@
     let fatias = "";
     H.lista.forEach((hb, i) => {
       const r1 = rInt + i * dr, r2 = r1 + dr - 3;
-      const cor = hb.cor || "#770523";
+      const cor = hb.cor || corPrincipalAtual();
       for (let d = 1; d <= 31; d++) {
         const a1 = (d - 1) * passo + 0.9, a2 = d * passo - 0.9;
         if (d <= diasNoMes) {
@@ -1666,7 +1683,7 @@
       const pctAtual = Math.min(100, Math.round(atual / meta * 100));
       const pctAnt = Math.min(100, Math.round(anterior / meta * 100));
       const seta = atual > anterior ? "↑" : (atual < anterior ? "↓" : "");
-      const cor = hb.cor || "#770523";
+      const cor = hb.cor || corPrincipalAtual();
       const icone = hb.icone && ICONES_HABITO[hb.icone] ? ICONES_HABITO[hb.icone] : "";
       return "<div class='hab-barra'>" +
         "<div class='hab-barra-topo'><span class='hab-icone' style='color:" + cor + "'>" + icone + "</span>" +
@@ -1725,7 +1742,7 @@
     return f;
   }
 
-  const CP = { cor: "#770523", carregada: false };
+  const CP = { cor: corPrincipalAtual(), carregada: false };
 
   function aplicarCorPrincipal(cor, salvar) {
     if (!/^#[0-9a-fA-F]{6}$/.test(cor || "")) return;
@@ -1868,11 +1885,11 @@
         "</div>" +
       (H.lista.length ? H.lista.map(hb => {
         const feito = (H.dias[MD.dia] || []).includes(hb.id);
-        const cor = hb.cor || "#770523";
+        const cor = hb.cor || corPrincipalAtual();
         return "<div class='habito'><button class='bolinha" + (feito ? " feita" : "") + "' data-acao='habito-marcar' data-id='" + hb.id + "' style='" +
           (feito ? "background:" + cor + ";border-color:" + cor + ";color:" + textoSobre(cor) : "border-color:" + cor) +
           "' aria-label='Marcar hábito'>" + (feito ? ICONE_CHECK : "") + "</button>" +
-          (hb.icone && ICONES_HABITO[hb.icone] ? "<span class='hab-icone' style='color:" + (hb.cor || "#770523") + "'>" + ICONES_HABITO[hb.icone] + "</span>" : "") +
+          (hb.icone && ICONES_HABITO[hb.icone] ? "<span class='hab-icone' style='color:" + (hb.cor || corPrincipalAtual()) + "'>" + ICONES_HABITO[hb.icone] + "</span>" : "") +
           "<span class='hab-texto'><span class='" + (feito ? "riscado" : "") + "'>" + esc(hb.nome) + "</span>" + (hb.desc ? "<span class='hab-desc'>" + esc(hb.desc) + "</span>" : "") + "</span>" +
 
         "</div>";
@@ -2946,7 +2963,7 @@
       const a = el.dataset.acao;
       if (a === "fin-nav") { const m = FN.mes + Number(el.dataset.d); FN.ano += Math.floor(m / 12); FN.mes = ((m % 12) + 12) % 12; FN.form = null; renderFinanceiro(); }
       else if (a === "fin-add") { FN.form = { kind: "lanc", tipo: el.dataset.tipo, descricao: "", valor: "", dataISO: dataPadraoFN(), categoria: "", tipoId: "", rep: "nao", sempre: false, ate: "", parc: "" }; renderFinanceiro(); }
-      else if (a === "fin-add-cat") { FN.form = { kind: "cat", nome: "", kindC: el.dataset.kind || "gasto", cor: "#770523" }; renderFinanceiro(); }
+      else if (a === "fin-add-cat") { FN.form = { kind: "cat", nome: "", kindC: el.dataset.kind || "gasto", cor: corPrincipalAtual() }; renderFinanceiro(); }
       else if (a === "fin-add-tipo") { FN.form = { kind: "tipo", nome: "", kindT: "gasto" }; renderFinanceiro(); }
       else if (a === "fin-cat-edit") { const c = FN.categorias.find(x => x.id === el.dataset.id); if (c) { FN.form = { kind: "cat", id: c.id, nome: c.nome, kindC: c.kind, cor: c.cor }; renderFinanceiro(); } }
       else if (a === "fin-cat-del") {
@@ -3060,7 +3077,7 @@
   }
 
   // ---------- Estudos: planejamento acadêmico (fase 1) ----------
-  const E = { dataTeste: null, testeTmp: "", view: null, tab: "cal", ano: null, mes: null, dia: null, sem: {}, materias: [], aulas: [], provas: [], form: null, novaMat: { nome: "", cor: "#770523" } };
+  const E = { dataTeste: null, testeTmp: "", view: null, tab: "cal", ano: null, mes: null, dia: null, sem: {}, materias: [], aulas: [], provas: [], form: null, novaMat: { nome: "", cor: corPrincipalAtual() } };
   const PERIODOS = [["manha", "Manhã"], ["tarde", "Tarde"], ["noite", "Noite"]];
   const TIPOS_PROVA = ["Prova", "Prática", "Seminário", "Outro"];
 
@@ -3500,7 +3517,7 @@
         const obj = { nome: nome, cor: E.novaMat.cor };
         const ref = await colecao("materias").add(obj);
         E.materias.push({ id: ref.id, ...obj });
-        E.novaMat = { nome: "", cor: "#770523" };
+        E.novaMat = { nome: "", cor: corPrincipalAtual() };
         renderEstudos();
       }
       else if (a === "es-mat-del") {
@@ -4660,7 +4677,7 @@
 
 
   // ---------- Metas: árvore de itens com pesos, períodos com porcentagem, modo leitura e edição ----------
-  const MT = { lista: [], abertaId: null, editando: false, novoForm: null, novoPeriodo: null, add: {} };
+  const MT = { lista: [], abertaId: null, editando: false, novoForm: null, novoPeriodo: null, add: {}, perSel: 0 };
   const MT_MODOS = { arvore: "Árvore de itens", valor: "Por valor", quantidade: "Por quantidade", manual: "Manual" };
   function mtId() { return "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function mtAba() { return MT.lista.find(m => m.id === MT.abertaId); }
@@ -4719,10 +4736,10 @@
     MT.abertaId = null;
     const cards = MT.lista.slice().sort((a, b) => (b.prioridade ? 1 : 0) - (a.prioridade ? 1 : 0)).map(m => {
       const p = mtPercentual(m);
-      return "<div class='mt-card" + (m.pausa ? " mt-pausada" : "") + "' data-acao='mt-abrir' data-id='" + m.id + "' style='border-top:6px solid " + (m.cor || "#770523") + "'>" +
+      return "<div class='mt-card" + (m.pausa ? " mt-pausada" : "") + "' data-acao='mt-abrir' data-id='" + m.id + "' style='border-top:6px solid " + (m.cor || corPrincipalAtual()) + "'>" +
         "<div class='mt-card-txt'><strong>" + (m.prioridade ? "★ " : "") + esc(m.nome) + "</strong>" +
         "<small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + " · " + MT_MODOS[m.modo] + (m.pausa ? " · pausada" : "") + (m.concluidaEm ? " · concluída" : "") + "</small></div>" +
-        mtAnel(p, m.cor || "#770523") + "</div>";
+        mtAnel(p, m.cor || corPrincipalAtual()) + "</div>";
     }).join("");
     const conquistas = MT.lista.filter(m => m.concluidaEm).sort((a, b) => String(b.concluidaEm).localeCompare(String(a.concluidaEm)))
       .map(m => "<div class='es-linha'><span class='es-texto'><strong>" + esc(m.nome) + "</strong><small>" + dataCurta(m.concluidaEm) + (m.frase ? " · " + esc(m.frase) : "") + "</small></span></div>").join("");
@@ -4791,7 +4808,7 @@
   function mtCriarPeriodos(m, nome, qtd, total) {
     const peso = total / qtd;
     for (let k = 0; k < qtd; k++) {
-      m.periodos.push({ id: mtId(), nome: qtd === 1 ? nome : nome + " " + (k + 1), peso: peso, arvore: [] });
+      m.periodos.push({ id: mtId(), nome: qtd === 1 ? nome : nome + " " + (k + 1), peso: peso, arvore: [], inicio: (MT.novoPeriodo && MT.novoPeriodo.ini) || null, fim: (MT.novoPeriodo && MT.novoPeriodo.fim) || null });
     }
   }
   function mtFormPeriodo() {
@@ -4805,6 +4822,7 @@
         "<div class='centro'><button class='mini' data-acao='mt-per-cancelar'>cancelar</button></div>";
     }
     return "<div class='mt-form-per'><input placeholder='Nome (ex.: Semana ou Trimestre 1)' data-campo='mt-per-nome' value='" + esc(np.nome || "") + "'>" +
+      "<div class='ag-linha'><input type='date' title='Início' data-campo='mt-per-ini-novo' value='" + (np.ini || "") + "'><input type='date' title='Fim' data-campo='mt-per-fim-novo' value='" + (np.fim || "") + "'></div>" +
       "<div class='ag-linha'><input type='number' inputmode='numeric' placeholder='Quantos?' data-campo='mt-per-qtd' value='" + (np.qtd || "") + "'>" +
       "<input type='number' inputmode='decimal' placeholder='Vale quantos % da meta?' data-campo='mt-per-peso' value='" + (np.total || "") + "'></div>" +
       "<div class='centro'><button class='mini' data-acao='mt-per-cancelar'>cancelar</button><button class='mini' data-acao='mt-per-add'>criar períodos</button></div></div>";
@@ -4812,54 +4830,50 @@
 
   function renderMetaDetalhe(el) {
     const m = mtAba();
-    const cor = m.cor || "#770523";
+    const cor = m.cor || corPrincipalAtual();
     const p = mtPercentual(m);
     const ed = MT.editando;
-    let corpo = "";
-    if (m.modo === "arvore") {
-      corpo = (ed || (m.arvore || []).length) ? "<div class='bloco'><h3>Tarefas gerais</h3>" + mtArvoreHtml(m.arvore, ed, "Nenhuma tarefa geral ainda. Toque em Editar para montar.", "m") + "</div>" : "";
-    } else if (m.modo === "valor") {
-      corpo = "<div class='bloco'><h3>Valor guardado</h3><p class='mt-valor'>R$ " + Number(m.guardado || 0).toFixed(2).replace(".", ",") + " de R$ " + Number(m.alvo || 0).toFixed(2).replace(".", ",") + "</p>" +
-        (ed ? "" : "") + "<div class='ag-linha'><input type='number' inputmode='decimal' step='0.01' placeholder='Somar valor' data-campo='mt-soma-valor'><button class='mini' data-acao='mt-somar' data-tipo='valor'>+</button></div></div>";
-    } else if (m.modo === "quantidade") {
-      corpo = "<div class='bloco'><h3>Quantidade</h3><p class='mt-valor'>" + (Number(m.contado) || 0) + " de " + (Number(m.alvo) || 0) + "</p>" +
-        "<div class='ag-linha'><input type='number' inputmode='numeric' placeholder='Somar' data-campo='mt-soma-qtd'><button class='mini' data-acao='mt-somar' data-tipo='quantidade'>+</button></div></div>";
+    const per = m.periodos || [];
+    if (MT.perSel === undefined || MT.perSel >= per.length) MT.perSel = 0;
+    const sel = per.length ? per[MT.perSel] : null;
+    const marcs = per.map((q, i) => "<button class='cad-marc" + (i === MT.perSel ? " on" : "") + "' data-acao='mt-per-sel' data-i='" + i + "'><strong>" + esc(q.nome) + "</strong><small>" + Math.round(q.peso) + "%" +
+      (q.inicio ? " · " + dataCurta(q.inicio) : "") + "</small></button>").join("") +
+      (ed && !MT.novoPeriodo ? "<div class='cad-add'><button class='mini' data-acao='mt-per-novo'>+ período</button></div>" : "");
+    let pagina = "";
+    if (sel) {
+      pagina = "<div class='cad-cab'><h3>" + esc(sel.nome) + "</h3><small>" + Math.round(sel.peso) + "% da meta" +
+        (sel.inicio || sel.fim ? " · " + (sel.inicio ? dataCurta(sel.inicio) : "…") + " a " + (sel.fim ? dataCurta(sel.fim) : "…") : "") + "</small></div>" +
+        (ed ? "<div class='cad-ed'><input type='date' title='Início' data-campo='mt-per-inicio' data-i='" + MT.perSel + "' value='" + (sel.inicio || "") + "'><input type='date' title='Fim' data-campo='mt-per-fim' data-i='" + MT.perSel + "' value='" + (sel.fim || "") + "'><button class='mini' data-acao='mt-per-del' data-i='" + MT.perSel + "'>remover período</button></div>" : "") +
+        mtArvoreHtml(sel.arvore, ed, "Nenhuma tarefa neste período.", "p" + MT.perSel);
     } else {
-      corpo = "<div class='bloco'><h3>Progresso</h3><input type='range' min='0' max='100' value='" + p + "' data-campo='mt-manual' class='mt-range'><p class='mt-valor'>" + p + "%</p></div>";
+      pagina = "<div class='cad-cab'><h3>Tarefas gerais</h3></div>" + mtArvoreHtml(m.arvore, ed, "Nenhuma tarefa geral ainda.", "m");
     }
-    let periodos = "";
-    if (m.modo === "arvore") {
-      periodos = mtRecorrentesHtml(m, ed) + "<div class='bloco'><h3>Períodos</h3>" +
-        (m.periodos.length ? m.periodos.map((per, pi) =>
-          "<div class='mt-periodo'><div class='mt-per-topo'><strong>" + esc(per.nome) + "</strong><small>" + Math.round(per.peso) + "% da meta · " + Math.round(mtProgArvore(per.arvore)) + "% feito</small></div>" +
-          mtArvoreHtml(per.arvore, ed, "Sem itens neste período.", "p" + pi) +
-          (ed ? "<div class='centro'><button class='mini' data-acao='mt-per-del' data-i='" + pi + "'>remover período</button></div>" : "") + "</div>").join("")
-          : "<p class='vazio'>Nenhum período. A meta vale como um todo.</p>") +
-        (ed ? mtFormPeriodo() : "") +
-        "</div>";
-      if (!ed && !m.periodos.length) periodos = mtRecorrentesHtml(m, ed);
-    }
-    const acoes = ed
-      ? "<div class='mt-acoes'><button class='secundario' data-acao='mt-editar-fim'>concluir edição</button><button class='secundario' data-acao='mt-excluir'>excluir meta</button></div>"
-      : "<div class='mt-acoes'><button class='chip-acao' data-acao='mt-voltar'>← metas</button><button class='chip-acao ok' data-acao='mt-editar'>editar</button></div>";
-    const extras = ed ? "<div class='bloco'><h3>Detalhes</h3>" +
-        "<input data-campo='mt-nome-ed' value='" + esc(m.nome) + "' placeholder='Nome'>" +
-        "<label>Prazo</label><input type='date' data-campo='mt-prazo-ed' value='" + (m.prazo || "") + "'>" +
-        "<label>Como medir</label><select data-campo='mt-modo-ed'>" + Object.keys(MT_MODOS).map(k => "<option value='" + k + "'" + (m.modo === k ? " selected" : "") + ">" + MT_MODOS[k] + "</option>").join("") + "</select>" +
-        ((m.modo === "valor" || m.modo === "quantidade") ? "<input type='number' inputmode='decimal' data-campo='mt-alvo-ed' value='" + (m.alvo || "") + "' placeholder='Meta'>" : "") +
-        "</div>" : "";
+    const geraisDoPeriodo = (sel && (ed || (m.arvore || []).length)) ? "<div class='cad-sec'><h4>Tarefas gerais da meta</h4>" + mtArvoreHtml(m.arvore, ed, "Nenhuma tarefa geral ainda.", "m") + "</div>" : "";
     const estados = "<div class='mt-estados'>" +
       "<button class='mt-estado" + (m.prioridade ? " on" : "") + "' data-acao='mt-prioridade'>★ prioridade</button>" +
       (m.pausa ? "<button class='mt-estado on' data-acao='mt-retomar'>pausada · retomar</button>" : "<button class='mt-estado' data-acao='mt-pausar'>pausar</button>") +
-      (m.concluidaEm ? "" : "<button class='mt-estado' data-acao='mt-concluir'>concluir</button>") +
-      "</div>";
+      (m.concluidaEm ? "" : "<button class='mt-estado' data-acao='mt-concluir'>concluir</button>") + "</div>";
+    const detalhes = ed ? "<div class='bloco'><h3>Detalhes</h3>" +
+        "<input data-campo='mt-nome-ed' value='" + esc(m.nome) + "' placeholder='Nome'>" +
+        "<label>Prazo</label><input type='date' data-campo='mt-prazo-ed' value='" + (m.prazo || "") + "'>" +
+        "<label>Como medir</label><select data-campo='mt-modo-ed'>" + Object.keys(MT_MODOS).map(k => "<option value='" + k + "'" + (m.modo === k ? " selected" : "") + ">" + MT_MODOS[k] + "</option>").join("") + "</select>" +
+        ((m.modo === "valor" || m.modo === "quantidade") ? "<input type='number' inputmode='decimal' data-campo='mt-alvo-ed' value='" + (m.alvo || "") + "' placeholder='Meta'>" : "") + "</div>" : "";
+    let medida = "";
+    if (m.modo === "valor") medida = "<div class='bloco'><h3>Valor guardado</h3><p class='mt-valor'>R$ " + Number(m.guardado || 0).toFixed(2).replace(".", ",") + " de R$ " + Number(m.alvo || 0).toFixed(2).replace(".", ",") + "</p><div class='ag-linha'><input type='number' inputmode='decimal' step='0.01' placeholder='Somar valor' data-campo='mt-soma-valor'><button class='mini' data-acao='mt-somar' data-tipo='valor'>+</button></div></div>";
+    else if (m.modo === "quantidade") medida = "<div class='bloco'><h3>Quantidade</h3><p class='mt-valor'>" + (Number(m.contado) || 0) + " de " + (Number(m.alvo) || 0) + "</p><div class='ag-linha'><input type='number' inputmode='numeric' placeholder='Somar' data-campo='mt-soma-qtd'><button class='mini' data-acao='mt-somar' data-tipo='quantidade'>+</button></div></div>";
+    else if (m.modo === "manual") medida = "<div class='bloco'><h3>Progresso</h3><input type='range' min='0' max='100' value='" + p + "' data-campo='mt-manual' class='mt-range'><p class='mt-valor'>" + p + "%</p></div>";
+    const acoes = ed
+      ? "<div class='mt-acoes'><button class='secundario' data-acao='mt-editar-fim'>concluir edição</button><button class='secundario' data-acao='mt-excluir'>excluir meta</button></div>"
+      : "<div class='mt-acoes'><button class='chip-acao' data-acao='mt-voltar'>← metas</button><button class='chip-acao ok' data-acao='mt-editar'>editar</button></div>";
     el.innerHTML = "<div class='mt-detalhe' style='border-top:6px solid " + cor + "'>" +
       "<div class='mt-det-topo'>" + mtAnel(p, cor) + "<div class='mt-det-txt'><h2 class='mt-det-nome'>" + esc(m.nome) + "</h2><small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + " · " + MT_MODOS[m.modo] + "</small></div></div>" +
       estados + "</div>" +
-      mtAcoesTopo(ed) + extras + corpo + mtObjetivosHtml(m, ed) + periodos +
+      detalhes + medida +
+      (m.modo === "arvore" ? "<div class='cad'><div class='cad-marcs'>" + marcs + "</div><div class='cad-pag'>" + pagina + geraisDoPeriodo + mtObjetivosHtml(m, ed) + mtRecorrentesHtml(m, ed) + "</div></div>" : "") +
       "<div class='bloco'><h3>Notas</h3><textarea placeholder='o que aprendeu, o que travou, o que muda' data-campo='mt-notas'>" + esc(m.notas || "") + "</textarea></div>" +
       acoes;
   }
+
   function mtAcoesTopo(ed) { return ""; }
   const MT_MESES_CURTO = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
   function mtObjetivosHtml(m, ed) {
@@ -4894,12 +4908,12 @@
       if (!el) return;
       const a = el.dataset.acao;
       const m = mtAba();
-      if (a === "mt-novo") { MT.novoForm = { nome: "", prazo: "", modo: "arvore", alvo: "", cor: "#770523" }; renderMetas(); }
+      if (a === "mt-novo") { MT.novoForm = { nome: "", prazo: "", modo: "arvore", alvo: "", cor: corPrincipalAtual() }; renderMetas(); }
       else if (a === "mt-cancelar") { MT.novoForm = null; renderMetas(); }
       else if (a === "mt-salvar") {
         const f = MT.novoForm;
         if (!f.nome.trim()) { mostrarErro("Dê um nome à meta."); return; }
-        const obj = { nome: f.nome.trim(), prazo: f.prazo || null, modo: f.modo, alvo: Number(f.alvo) || 0, guardado: 0, contado: 0, percentual: 0, arvore: [], periodos: [], notas: "", cor: f.cor || "#770523", prioridade: false, pausa: null, concluidaEm: null, frase: "" };
+        const obj = { nome: f.nome.trim(), prazo: f.prazo || null, modo: f.modo, alvo: Number(f.alvo) || 0, guardado: 0, contado: 0, percentual: 0, arvore: [], periodos: [], notas: "", cor: f.cor || corPrincipalAtual(), prioridade: false, pausa: null, concluidaEm: null, frase: "" };
         const ref = await colecao("metas").add(obj);
         MT.lista.push({ id: ref.id, ...obj });
         MT.novoForm = null; renderMetas();
@@ -4941,6 +4955,7 @@
       }
       else if (a === "mt-rec-del") { m.recorrentes.splice(Number(el.dataset.i), 1); await mtSalvar(m, { recorrentes: m.recorrentes }); renderMetas(); }
       else if (a === "mt-per-novo") { MT.novoPeriodo = { nome: "", qtd: "", total: "" }; renderMetas(); }
+      else if (a === "mt-per-sel") { MT.perSel = Number(el.dataset.i); renderMetas(); }
       else if (a === "mt-per-cancelar") { MT.novoPeriodo = null; renderMetas(); }
       else if (a === "mt-per-add") {
         const v = n => (document.querySelector("[data-campo='" + n + "']") || {}).value || "";
@@ -4948,7 +4963,7 @@
         const qtd = Math.floor(Number(v("mt-per-qtd")));
         const total = Number(v("mt-per-peso"));
         if (!nome || !qtd || qtd < 1 || !total || total <= 0) { mostrarErro("Dê o nome, quantos períodos e a porcentagem da meta."); return; }
-        MT.novoPeriodo = { nome, qtd, total };
+        MT.novoPeriodo = { nome, qtd, total, ini: v("mt-per-ini-novo") || null, fim: v("mt-per-fim-novo") || null };
         if (mtExcesso(m, total) > 0) { MT.novoPeriodo.pedeReducao = true; renderMetas(); return; }
         mtCriarPeriodos(m, nome, qtd, total);
         MT.novoPeriodo = null;
@@ -5019,6 +5034,8 @@
         if (e.type === "change") { await mtSalvarArvore(m); renderMetas(); }
         return;
       }
+      if (c === "mt-per-inicio") { m.periodos[Number(t.dataset.i)].inicio = t.value || null; if (e.type === "change") await mtSalvarArvore(m); return; }
+      if (c === "mt-per-fim") { m.periodos[Number(t.dataset.i)].fim = t.value || null; if (e.type === "change") await mtSalvarArvore(m); return; }
       if (c === "mt-manual") { m.percentual = Number(t.value); if (e.type === "change") { await mtSalvar(m, { percentual: m.percentual }); renderMetas(); } return; }
       if (c === "mt-notas") { m.notas = t.value; if (e.type === "change") await mtSalvar(m, { notas: m.notas }); return; }
     } catch (err) { mostrarErro(err.message); }
@@ -5048,7 +5065,7 @@
     if (!c) return;
     const tar = (c.tarefas || []).map(t => "<div class='det-linha" + (t.feita ? " det-feita" : "") + "'>" + (t.feita ? "✓ " : "○ ") + esc(t.texto) + "</div>").join("") || "<p class='vazio'>Sem tarefas.</p>";
     const obs = c.descricao || c.desc || c.obs || "";
-    const html = "<div class='det-faixa' style='background:" + (c.cor || "#770523") + "'></div>" +
+    const html = "<div class='det-faixa' style='background:" + (c.cor || corPrincipalAtual()) + "'></div>" +
       "<h3 class='det-titulo'>" + esc(c.titulo || "Compromisso") + "</h3>" +
       "<p class='det-info'>" + (c.dataISO ? dataCurta(c.dataISO) : "") + " · " + (c.inicio || "") + "–" + (c.fim || "") + "</p>" +
       (obs ? "<p class='det-obs'>" + esc(obs) + "</p>" : "") +
