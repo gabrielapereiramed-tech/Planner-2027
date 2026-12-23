@@ -923,6 +923,9 @@
   .cal-cab { color: var(--burgundy) !important; }
   .geral-btn-faixa { color: var(--on-burgundy, #FFFFFF) !important; border-color: currentColor !important; }
   .md-evento-topo small { font-size: 0.82rem !important; }
+  .inicio-tile { justify-content: center !important; border: 2px solid var(--burgundy) !important; }
+  .inicio-tile .inicio-icone, .inicio-tile strong { align-self: center; }
+  .cad-marc { margin: 0 8px !important; width: calc(100% - 16px) !important; border-radius: 10px !important; }
 </style>
 </head>
 <body>
@@ -1178,6 +1181,8 @@
     const voltar = "<button class='voltar' id='voltar'>← Voltar</button>";
     if (secao.id === "inicio") {
       main.innerHTML = "<div id='inicio'></div>";
+      const ie = document.getElementById("inicio");
+      if (ie) ie.onclick = tratarCliqueInicio;
       renderInicio();
       carregarLembretes().then(() => renderInicio());
     } else if (secao.id === "geral") {
@@ -1493,6 +1498,17 @@
     } catch (e) { }
     return "";
   }
+  function tratarCliqueInicio(e) {
+    const dia = e.target.closest("[data-acao='cal-dia']");
+    if (dia) { MD.dia = dia.dataset.iso; irPara("bora"); return; }
+    const nav = e.target.closest("[data-acao='cal-nav']");
+    if (nav) {
+      let m = MC.mes + Number(nav.dataset.d), a = MC.ano;
+      if (m < 0) { m = 11; a--; } if (m > 11) { m = 0; a++; }
+      MC.mes = m; MC.ano = a; renderInicio(); return;
+    }
+    return tratarCliqueGeral(e);
+  }
   function renderInicio() {
     const el = document.getElementById("inicio");
     if (!el) return;
@@ -1512,7 +1528,7 @@
       "<div class='bloco'>" + htmlFraseFaixa() + "</div>" +
       "<div class='inicio-grid'>" + tiles + "</div>" +
       "<div class='inicio-duas'><div>" + htmlLembretesResumo() + "</div>" +
-        "<div class='bloco'><div class='habitos-topo'><div class='nav' style='margin:0;flex:1'>" +
+        "<div class='bloco' style='border-top:4px solid var(--burgundy)'><div class='habitos-topo'><div class='nav' style='margin:0;flex:1'>" +
         "<button class='icone' data-acao='cal-nav' data-d='-1' aria-label='Mês anterior'>‹</button>" +
         "<strong>" + capitalizar(MESES[MC.mes]) + " de " + MC.ano + "</strong>" +
         "<button class='icone' data-acao='cal-nav' data-d='1' aria-label='Próximo mês'>›</button></div></div>" +
@@ -1963,6 +1979,12 @@
     renderRevHoje();
   }
 
+  function htmlItemRevHoje(r) {
+    const cor = corMateria(r.materiaId);
+    return "<div class='rev-hoje-linha' style='border-left:4px solid " + cor + "'><span><strong>" + esc(nomeMateria(r.materiaId)) + "</strong> · " + REV_TIPOS[r.tipo].nome +
+      (r.provaNome ? " · " + esc(r.provaNome) : "") + "</span>" +
+      "<span class='es-chips'><button class='chip-acao' data-acao='rev-feito' data-id='" + r.id + "'>Feito</button><button class='chip-acao' data-acao='rev-nao' data-id='" + r.id + "'>Não consegui</button></span></div>";
+  }
   function renderRevHoje() {
     const el = document.getElementById("rev-hoje");
     if (!el) return;
@@ -1985,7 +2007,7 @@
     el.innerHTML = (E.dataTeste ? "<small class='rev-metodo'>Modo de teste: " + dataCurta(hoje) + "</small>" : "") + "<div class='rev-resumo'><div><strong>" + feitas + " de " + doDia.length + "</strong><small>feitas</small></div>" +
       "<div><strong>" + minutos + " min</strong><small>restantes</small></div>" +
       "<div><strong class='" + (atrasadas ? "rev-atrasada" : "") + "'>" + atrasadas + "</strong><small>atrasadas</small></div></div>" +
-      "<div class='rev-barra'><i style='width:" + pct + "%'></i></div>" + (grupos || "<p class='vazio'>Tudo feito por hoje.</p>");
+      "<div class='rev-barra'><i style='width:" + pct + "%'></i></div>" + (pend.length ? pend.map(htmlItemRevHoje).join("") : "<p class='vazio'>Tudo feito por hoje.</p>");
   }
 
   function tintar(hex, p) {
@@ -2149,6 +2171,8 @@
     try {
       const el = e.target.closest("[data-acao]");
       if (!el) return;
+      if (el.dataset.acao === "rev-feito") { await revFeito(el.dataset.id); renderRevHoje(); return; }
+      if (el.dataset.acao === "rev-nao") { await revNao(el.dataset.id); renderRevHoje(); return; }
       const a = el.dataset.acao;
       const i = Number(el.dataset.i);
       const r = G.rascunho;
