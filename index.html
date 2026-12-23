@@ -657,9 +657,9 @@
   .geral-esq { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .geral-dir { min-width: 0; }
   @media (max-width: 719px) { .geral-layout { grid-template-columns: 1fr; } }
-  .geral-faixa { background: var(--burgundy); color: #FFFFFF; border-radius: 16px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .geral-faixa { background: var(--burgundy); color: var(--on-burgundy, #FFFFFF); border-radius: 16px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
   .geral-data-faixa { display: block; font-size: 11px; opacity: 0.85; text-transform: capitalize; }
-  .geral-frase-faixa { font-family: Georgia, serif; font-size: 17px; line-height: 1.35; margin: 4px 0 0; color: #FFFFFF; }
+  .geral-frase-faixa { font-family: Georgia, serif; font-size: 17px; line-height: 1.35; margin: 4px 0 0; color: var(--on-burgundy, #FFFFFF); }
   .geral-btn-faixa { border: 1.5px solid #FFFFFF; background: transparent; color: #FFFFFF; border-radius: 999px; padding: 5px 12px; font-family: inherit; font-size: 11px; cursor: pointer; width: auto; }
   .linha-agora-cheia { position: absolute; left: 0; right: 0; height: 1px; background: var(--burgundy); opacity: 0.6; z-index: 3; pointer-events: none; }
   .agenda-grade, .md-grade { position: relative; }
@@ -912,10 +912,6 @@
     .cad-marc { border-radius: 999px; margin: 0; }
   }
   .inicio-data { color: #2B2420 !important; }
-  .ag-evento { border: none !important; }
-  .ag-evento small { order: -1; font-size: 0.6rem; color: #6B6259; }
-  .ag-evento span { font-weight: 600; }
-  .ag-evento.curto small { order: 0; }
   /* Menu lateral: texto e ícones com contraste automático conforme a cor principal */
   .menu .menu-topo, .menu .item, .menu .item span, .menu .item.sair, .menu-toggle { color: var(--on-burgundy, #FFFFFF) !important; }
   .menu .item, .menu .item span, .menu .menu-topo { font-weight: 500 !important; }
@@ -925,6 +921,10 @@
   .menu-toggle { background: rgba(127, 127, 127, 0.18) !important; }
   /* Dias da semana do calendário na cor principal */
   .cal-cab { color: var(--burgundy) !important; }
+  .geral-btn-faixa { color: var(--on-burgundy, #FFFFFF) !important; border-color: currentColor !important; }
+  .md-evento { border: none !important; }
+  .md-evento-topo { display: flex; flex-direction: column-reverse; gap: 1px; }
+  .md-evento-topo small { font-size: 0.6rem; color: #6B6259; }
 </style>
 </head>
 <body>
@@ -1441,7 +1441,7 @@
       const cor = corDoCompromisso(c);
       const L = lay[c.id] || { col: 0, n: 1 };
       const lado = "left:calc(" + (L.col * 100 / L.n) + "% + 2px);right:calc(" + ((L.n - L.col - 1) * 100 / L.n) + "% + 2px);";
-      return "<button class='ag-evento" + (bruto < 36 ? " curto" : "") + "' data-acao='agenda-evento' data-id='" + c.id + "' style='top:" + top + "px;height:" + alt + "px;" + lado + "background:color-mix(in srgb," + cor + " 20%,#FFFFFF);box-shadow:inset 4px 0 0 " + cor + ";color:#2B2420;border:none'>" +
+      return "<button class='ag-evento" + (bruto < 36 ? " curto" : "") + "' data-acao='agenda-evento' data-id='" + c.id + "' style='top:" + top + "px;height:" + alt + "px;" + lado + "background:" + cor + ";color:" + textoSobre(cor) + "'>" +
         "<span>" + esc(c.titulo) + "</span><small>" + c.inicio + "–" + c.fim + "</small></button>";
     }).join("");
   }
@@ -1998,7 +1998,7 @@
       const indicador = n > 0
         ? "<span class='bolinha-cumprido" + (todas ? " feita" : "") + "'>" + (todas ? ICONE_CHECK : "") + "</span>"
         : "<button class='bolinha-cumprido" + (c.cumprido ? " feita" : "") + "' data-acao='cumprir' data-cid='" + c.id + "' aria-label='Marcar como cumprido'>" + (c.cumprido ? ICONE_CHECK : "") + "</button>";
-      return "<div class='md-evento' data-acao='agenda-evento' data-id='" + c.id + "' style='top:" + top + "px;height:" + alt + "px;" + lado + "border-color:" + cor + ";background:" + tintar(cor, 0.85) + "'>" +
+      return "<div class='md-evento' data-acao='agenda-evento' data-id='" + c.id + "' style='top:" + top + "px;height:" + alt + "px;" + lado + "border:none;box-shadow:inset 4px 0 0 " + cor + ";background:" + tintar(cor, 0.85) + "'>" +
         indicador +
         "<div class='md-evento-topo" + (curto ? " curto" : "") + "'><strong style='color:" + corTextoLegivel(cor) + "'>" + esc(c.titulo) + "</strong><small>" + c.inicio + "–" + c.fim + "</small></div>" +
         "<div class='md-tarefas" + (n >= 2 ? " duas" : "") + "' style='font-size:" + fontePx + "px'>" + tarefas + "</div></div>";
