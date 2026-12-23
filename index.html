@@ -922,9 +922,7 @@
   /* Dias da semana do calendário na cor principal */
   .cal-cab { color: var(--burgundy) !important; }
   .geral-btn-faixa { color: var(--on-burgundy, #FFFFFF) !important; border-color: currentColor !important; }
-  .md-evento { border: none !important; }
-  .md-evento-topo { display: flex; flex-direction: column-reverse; gap: 1px; }
-  .md-evento-topo small { font-size: 0.6rem; color: #6B6259; }
+  .md-evento-topo small { font-size: 0.82rem !important; }
 </style>
 </head>
 <body>
@@ -1511,7 +1509,7 @@
     const pal = ["Principal", "Secundária", "Detalhe", "Destaque"].map((nome, k) =>
       "<div class='pal-item'><small>" + nome + "</small>" + htmlSeletorCor("pal", cores[k], k) + "</div>").join("");
     el.innerHTML = "<div class='inicio-data'>" + data + "</div>" +
-      htmlFraseFaixa() +
+      "<div class='bloco'>" + htmlFraseFaixa() + "</div>" +
       "<div class='inicio-grid'>" + tiles + "</div>" +
       "<div class='inicio-duas'><div>" + htmlLembretesResumo() + "</div>" +
         "<div class='bloco'><div class='habitos-topo'><div class='nav' style='margin:0;flex:1'>" +
@@ -1865,6 +1863,38 @@
     "</div>";
   }
 
+  let MDS = null;
+  function mdSlots(evs, N) {
+    const nSlots = Math.ceil((FIM_MIN - INICIO_MIN) / 60);
+    const H = Array(nSlots).fill(N);
+    evs.forEach(c => {
+      const ini = minutos(c.inicio), fim = minutosFim(c.fim);
+      const necessario = 60 + linhasTarefas((c.tarefas || []).length) * 24;
+      const req = Math.ceil(necessario * 60 / Math.max(1, fim - ini));
+      for (let k = Math.floor((ini - INICIO_MIN) / 60); k < nSlots && INICIO_MIN + 60 * k < fim; k++) H[k] = Math.max(H[k], req);
+    });
+    const acum = [0];
+    H.forEach((h, k) => acum.push(acum[k] + h));
+    return { H, acum, nSlots };
+  }
+  function mdY(m, S) {
+    const k = Math.min(S.nSlots - 1, Math.max(0, Math.floor((m - INICIO_MIN) / 60)));
+    return S.acum[k] + (m - (INICIO_MIN + 60 * k)) / 60 * S.H[k];
+  }
+  function gradeHorasS(S, marcaY) {
+    let h = "<div class='ag-horas' style='height:" + S.acum[S.nSlots] + "px'>";
+    for (let k = 0; k < S.nSlots; k++) {
+      const m = INICIO_MIN + 60 * k;
+      h += "<div style='height:" + S.H[k] + "px'>" + Math.floor(m / 60) + "h" + (m % 60 ? "30" : "00") + "</div>";
+    }
+    if (marcaY !== null && marcaY !== undefined) {
+      const ag = new Date();
+      const hh = String(ag.getHours()).padStart(2, "0"), mm = String(ag.getMinutes()).padStart(2, "0");
+      h += "<div class='marca-agora' style='top:" + marcaY + "px'><span>" + hh + ":" + mm + "</span></div>";
+    }
+    return h + "</div>";
+  }
+
   function renderMeuDia() {
     const el = document.getElementById("meu-dia");
     if (!el) return;
@@ -1876,20 +1906,21 @@
 
     const PXbase = pxParaTopo(el, 170);
     const evs = G.compromissos.filter(c => c.dataISO === MD.dia);
-    const PX = pxDoDia(evs, PXbase);
-    const altura = (FIM_MIN - INICIO_MIN) / 60 * PX;
+    const PX = PXbase;
+    MDS = mdSlots(evs, PXbase);
+    const altura = MDS.acum[MDS.nSlots];
     const maxAlt = Math.max(240, window.innerHeight - el.getBoundingClientRect().top - 20);
     const agora = new Date();
     const minAgora = agora.getHours() * 60 + agora.getMinutes();
     const eHoje = MD.dia === hojeISO();
-    const marcaY = eHoje && minAgora >= INICIO_MIN && minAgora <= FIM_MIN ? (minAgora - INICIO_MIN) * PX / 60 : null;
+    const marcaY = eHoje && minAgora >= INICIO_MIN && minAgora <= FIM_MIN ? mdY(minAgora, MDS) : null;
 
     let agenda = "<div class='nav'><button class='icone' data-acao='md-nav' data-d='-1' aria-label='Dia anterior'>‹</button>" +
       "<strong>" + tituloDia(MD.dia) + "</strong>" +
       "<button class='icone' data-acao='md-nav' data-d='1' aria-label='Próximo dia'>›</button></div>" +
       "<div class='agenda-topo'><span></span><button class='icone' data-acao='md-novo' aria-label='Novo compromisso'>+</button></div>";
     if (G.formAberto && G.rascunho) agenda += htmlFormCompromisso(true);
-    agenda += "<div class='md-scroll' style='max-height:" + maxAlt + "px'><div class='md-grade'>" + gradeHoras(PX, marcaY) +
+    agenda += "<div class='md-scroll' style='max-height:" + maxAlt + "px'><div class='md-grade'>" + gradeHorasS(MDS, marcaY) +
       "<div class='ag-coluna' style='height:" + altura + "px'>" + eventosMeuDia(evs, PX) + "</div>" + (marcaY !== null ? "<div class='linha-agora-cheia' style='top:" + marcaY + "px'></div>" : "") + "</div></div>";
 
     const naoEsqueco = "<div class='bloco faixa faixa-nao'><div class='habitos-topo'><h3>Não esquecer</h3><button class='btn-lapis' data-acao='ne-editar' aria-label='Editar lista'>" + ICONES.lapis + "</button></div><div id='nao'></div></div>";
@@ -1975,8 +2006,8 @@
   function eventosMeuDia(evs, PX) {
     const lay = colunasDoDia(evs);
     return evs.map(c => {
-      const top = (minutos(c.inicio) - INICIO_MIN) * PX / 60;
-      const alt = (minutosFim(c.fim) - minutos(c.inicio)) * PX / 60;
+      const top = mdY(minutos(c.inicio), MDS);
+      const alt = mdY(minutosFim(c.fim), MDS) - top;
       const cor = corDoCompromisso(c);
       const n = (c.tarefas || []).length;
       const linhas = linhasTarefas(n);
@@ -1998,7 +2029,7 @@
       const indicador = n > 0
         ? "<span class='bolinha-cumprido" + (todas ? " feita" : "") + "'>" + (todas ? ICONE_CHECK : "") + "</span>"
         : "<button class='bolinha-cumprido" + (c.cumprido ? " feita" : "") + "' data-acao='cumprir' data-cid='" + c.id + "' aria-label='Marcar como cumprido'>" + (c.cumprido ? ICONE_CHECK : "") + "</button>";
-      return "<div class='md-evento' data-acao='agenda-evento' data-id='" + c.id + "' style='top:" + top + "px;height:" + alt + "px;" + lado + "border:none;box-shadow:inset 4px 0 0 " + cor + ";background:" + tintar(cor, 0.85) + "'>" +
+      return "<div class='md-evento' data-acao='agenda-evento' data-id='" + c.id + "' style='top:" + top + "px;height:" + alt + "px;" + lado + "border-color:" + cor + ";background:" + cor + "'>" +
         indicador +
         "<div class='md-evento-topo" + (curto ? " curto" : "") + "'><strong style='color:" + corTextoLegivel(cor) + "'>" + esc(c.titulo) + "</strong><small>" + c.inicio + "–" + c.fim + "</small></div>" +
         "<div class='md-tarefas" + (n >= 2 ? " duas" : "") + "' style='font-size:" + fontePx + "px'>" + tarefas + "</div></div>";
