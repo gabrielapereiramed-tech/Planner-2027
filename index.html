@@ -4072,11 +4072,13 @@
 
   function formCrEncomenda(f) {
     const valor = crValorItens(f.itens) + (f.frete ? crNum(f.valorFrete) : 0);
+    if (!CR.custosModelo) { CR.custosModelo = []; colecao("custosModelo").get().then(snap => { CR.custosModelo = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderCrochet(); }).catch(() => {}); }
     const itensHtml = f.itens.map((it, i) =>
       "<div class='ag-linha'><select data-campo='cr-item-prod' data-i='" + i + "'><option value=''>Escolha o produto</option>" +
         CR.produtos.map(p => "<option value='" + p.id + "'" + (it.produtoId === p.id ? " selected" : "") + ">" + esc(p.nome) + (p.codigo ? " (" + esc(p.codigo) + ")" : "") + "</option>").join("") + "</select>" +
       "<input type='number' inputmode='numeric' placeholder='Qtd' data-campo='cr-item-qtd' data-i='" + i + "' value='" + it.qtd + "'>" +
-      "<button class='excluir' data-acao='cr-item-del' data-i='" + i + "' aria-label='Remover produto'>×</button></div>").join("");
+      "<button class='excluir' data-acao='cr-item-del' data-i='" + i + "' aria-label='Remover produto'>×</button></div>" +
+      "<div class='cr-cores'><span>cor do fio</span>" + htmlSeletorCor("cr-fio", it.corFio || "#D0D996", i) + "<span>cor dos metais</span>" + htmlSeletorCor("cr-metais", it.corMetais || "#FAD2E1", i) + "</div>").join("");
     const extras = (f.extras || []).map((x, i) =>
       "<div class='ag-linha'><input placeholder='Ex.: embalagem' data-campo='cr-extra-nome' data-i='" + i + "' value='" + esc(x.nome) + "'>" +
       "<input type='number' inputmode='decimal' step='0.01' placeholder='Valor' data-campo='cr-extra-valor' data-i='" + i + "' value='" + x.valor + "'>" +
@@ -4091,6 +4093,7 @@
       (f.frete ? "<div class='ag-linha'><input type='number' inputmode='decimal' step='0.01' placeholder='Valor do frete' data-campo='cr-valor-frete' value='" + f.valorFrete + "'>" +
         "<input placeholder='Endereço' data-campo='cr-endereco' value='" + esc(f.endereco) + "'></div>" : "") +
       "<label>Custos extras (embalagens, deslocamento...)</label>" + extras +
+      "<div class='ag-linha'><select data-campo='cr-custo-salvo'><option value=''>Escolher custo salvo</option>" + (CR.custosModelo || []).map(c => "<option value='" + c.id + "'>" + esc(c.nome) + " · " + crFmt(c.valor) + "</option>").join("") + "</select></div>" +
       "<div class='centro'><button class='secundario' data-acao='cr-extra-add'>+ Custo extra</button></div>" +
       "<label>Custo de produção (pode ser alterado)</label><input type='number' inputmode='decimal' step='0.01' data-campo='cr-custo' value='" + f.custo + "'>" +
       "<label style='display:flex;gap:6px;align-items:center'><input type='checkbox' data-campo='cr-sinal' style='width:auto;margin:0' " + (f.sinalPago ? "checked" : "") + "> Sinal pago</label>" +
@@ -4247,6 +4250,19 @@
     const f = CR.form;
     if (!c || !f) return;
     const muda = e.type === "change";
+    if (c === "cr-fio-cor" || c === "cr-fio-hex" || c === "cr-metais-cor" || c === "cr-metais-hex") {
+      const v = String(e.target.value || "").trim();
+      if (!/^#[0-9a-fA-F]{6}$/.test(v)) return;
+      const it = f.itens[Number(e.target.dataset.i)];
+      if (c.indexOf("cr-fio") === 0) it.corFio = v.toLowerCase(); else it.corMetais = v.toLowerCase();
+      document.querySelectorAll("[data-campo='" + c.replace(/-(cor|hex)$/, "") + "-cor'][data-i='" + e.target.dataset.i + "'], [data-campo='" + c.replace(/-(cor|hex)$/, "") + "-hex'][data-i='" + e.target.dataset.i + "']").forEach(x => { x.value = v.toLowerCase(); });
+      return;
+    }
+    if (c === "cr-custo-salvo") {
+      const modelo = (CR.custosModelo || []).find(x => x.id === e.target.value);
+      if (modelo) { f.extras = (f.extras || []).concat([{ nome: modelo.nome, valor: modelo.valor }]); renderCrochet(); }
+      return;
+    }
     if (c === "cr-item-prod" || c === "cr-item-qtd") {
       const it = f.itens[Number(e.target.dataset.i)];
       if (c === "cr-item-prod") it.produtoId = e.target.value; else it.qtd = e.target.value;
