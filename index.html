@@ -926,6 +926,10 @@
   .inicio-tile { justify-content: center !important; border: 2px solid var(--burgundy) !important; }
   .inicio-tile .inicio-icone, .inicio-tile strong { align-self: center; }
   .cad-marc { margin: 0 8px !important; width: calc(100% - 16px) !important; border-radius: 10px !important; }
+  .ideia-texto { white-space: pre-wrap; margin: 0 0 6px; font-size: 0.95rem; }
+  .previa { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; border: 1px solid #EADCE0; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; background: #FFFFFF; }
+  .previa-dominio { font-size: 0.7rem; color: #6B6259; letter-spacing: .06em; text-transform: uppercase; }
+  .previa small { color: #6B6259; }
 </style>
 </head>
 <body>
@@ -3977,6 +3981,7 @@
   const CR = { aba: "encomendas", produtos: [], clientes: [], encomendas: [], form: null, cliSel: null, encSel: null, busca: "" };
 
   async function carregarCrochet() {
+    carregarCrX().then(() => renderCrochet());
     try {
       const [p, c, e] = await Promise.all([colecao("crochetProdutos").get(), colecao("crochetClientes").get(), colecao("crochetEncomendas").get()]);
       CR.produtos = p.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -3993,14 +3998,43 @@
   function renderCrochet() {
     const el = document.getElementById("crochet");
     if (!el) return;
-    const abas = [["encomendas", "Encomendas"], ["produtos", "Produtos"], ["clientes", "Clientes"]].map(([v, n]) =>
+    const abas = [["encomendas", "Encomendas"], ["produtos", "Produtos"], ["clientes", "Clientes"], ["tarefas", "Tarefas"]].map(([v, n]) =>
       "<button class='aba" + (CR.aba === v ? " ativo" : "") + "' data-acao='cr-aba' data-v='" + v + "'>" + n + "</button>").join("");
-    const acaoAdd = CR.aba === "clientes" ? "cr-novo-cli" : (CR.aba === "produtos" ? "cr-novo-prod" : "cr-novo-enc");
+    const acaoAdd = CR.aba === "clientes" ? "cr-novo-cli" : (CR.aba === "produtos" ? "cr-novo-prod" : (CR.aba === "encomendas" ? "cr-novo-enc" : "cr-novo-extra"));
     el.innerHTML = "<h2>It's Crochet</h2><div class='cr-linha-abas'><div class='abas'>" + abas + "</div>" +
       "<button class='add-bordo-sm cr-add' data-acao='" + acaoAdd + "' aria-label='Adicionar'>+</button></div>" +
       "<input class='cr-busca' placeholder='Buscar por código, nome, número ou cidade' data-campo='cr-busca' value='" + esc(CR.busca || "") + "'>" +
-      (CR.aba === "clientes" ? htmlCrClientes() : (CR.aba === "produtos" ? htmlCrProdutosTab() : htmlCrEncomendas()));
+      (CR.aba === "clientes" ? htmlCrClientes() : (CR.aba === "produtos" ? htmlCrProdutosTab() : (CR.aba === "ideias" ? htmlCrIdeias() : (CR.aba === "conteudo" ? htmlCrConteudo() : (CR.aba === "tarefas" ? htmlCrTarefas() : htmlCrEncomendas())))));
   }
+
+  // ----- Ideias, conteúdo (links com prévia) e tarefas com data -----
+  const CRX = { ideias: [], conteudos: [], tarefas: [], novo: null };
+  async function carregarCrX() {
+    try {
+      const [i, c, t] = await Promise.all([colecao("crochetIdeias").get(), colecao("crochetConteudos").get(), colecao("crochetTarefas").get()]);
+      CRX.ideias = i.docs.map(d => ({ id: d.id, ...d.data() }));
+      CRX.conteudos = c.docs.map(d => ({ id: d.id, ...d.data() }));
+      CRX.tarefas = t.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch (err) { mostrarErro(err.message); }
+  }
+  function crDominio(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+  function htmlCrIdeias() {
+    const lista = CRX.ideias.slice().reverse().map(x => "<div class='bloco'><p class='ideia-texto'>" + esc(x.texto) + "</p><div class='centro'><button class='excluir' data-acao='crx-del' data-tipo='ideias' data-id='" + x.id + "'>excluir</button></div></div>").join("");
+    return (CRX.novo === "ideias" ? "<div class='ag-form'><textarea placeholder='Escreva a ideia' data-campo='crx-texto'></textarea><div class='centro'><button class='secundario' data-acao='crx-cancelar'>cancelar</button><button class='grande' data-acao='crx-salvar' data-tipo='ideias'>salvar</button></div></div>" : "") +
+      (lista || "<p class='vazio'>Nenhuma ideia ainda.</p>");
+  }
+  function htmlCrConteudo() {
+    const lista = CRX.conteudos.slice().reverse().map(x => "<a class='previa' href='" + esc(x.url) + "' target='_blank' rel='noopener'><span class='previa-dominio'>" + esc(crDominio(x.url)) + "</span><strong>" + esc(x.titulo || x.url) + "</strong>" + (x.nota ? "<small>" + esc(x.nota) + "</small>" : "") + "</a><div class='centro'><button class='excluir' data-acao='crx-del' data-tipo='conteudos' data-id='" + x.id + "'>excluir</button></div>").join("");
+    return (CRX.novo === "conteudo" ? "<div class='ag-form'><input placeholder='Link (https://...)' data-campo='crx-url'><input placeholder='Título' data-campo='crx-titulo'><textarea placeholder='Nota (opcional)' data-campo='crx-nota'></textarea><div class='centro'><button class='secundario' data-acao='crx-cancelar'>cancelar</button><button class='grande' data-acao='crx-salvar' data-tipo='conteudos'>salvar</button></div></div>" : "") +
+      (lista || "<p class='vazio'>Nenhum conteúdo salvo.</p>");
+  }
+  function htmlCrTarefas() {
+    const hoje = hojeEstudo();
+    const lista = CRX.tarefas.slice().sort((a, b) => String(a.dataISO).localeCompare(String(b.dataISO))).map(x => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='crx-tarefa-toggle' data-id='" + x.id + "'>" + (x.feito ? "✓" : "") + "</button><span class='ck-texto'>" + esc(x.texto) + "</span><small>" + dataCurta(x.dataISO) + (x.dataISO < hoje && !x.feito ? " · atrasada" : "") + "</small><button class='excluir' data-acao='crx-del' data-tipo='tarefas' data-id='" + x.id + "'>×</button></div>").join("");
+    return (CRX.novo === "tarefas" ? "<div class='ag-form'><input placeholder='O que fazer' data-campo='crx-texto'><input type='date' data-campo='crx-data' value='" + hoje + "'><div class='centro'><button class='secundario' data-acao='crx-cancelar'>cancelar</button><button class='grande' data-acao='crx-salvar' data-tipo='tarefas'>salvar</button></div></div>" : "") +
+      (lista || "<p class='vazio'>Nenhuma tarefa.</p>");
+  }
+  function crxNovo(tipo) { CRX.novo = tipo; renderCrochet(); }
 
   function crItens(e) {
     if (Array.isArray(e.itens) && e.itens.length) return e.itens;
@@ -4078,7 +4112,9 @@
       "<div class='ag-linha'><select data-campo='cr-item-prod' data-i='" + i + "'><option value=''>Escolha o produto</option>" +
         CR.produtos.map(p => "<option value='" + p.id + "'" + (it.produtoId === p.id ? " selected" : "") + ">" + esc(p.nome) + (p.codigo ? " (" + esc(p.codigo) + ")" : "") + "</option>").join("") + "</select>" +
       "<input type='number' inputmode='numeric' placeholder='Qtd' data-campo='cr-item-qtd' data-i='" + i + "' value='" + it.qtd + "'>" +
-      "<button class='excluir' data-acao='cr-item-del' data-i='" + i + "' aria-label='Remover produto'>×</button></div>").join("");
+      "<button class='excluir' data-acao='cr-item-del' data-i='" + i + "' aria-label='Remover produto'>×</button></div>" +
+      "<div class='ag-linha'><input placeholder='Cor do fio (nome)' data-campo='cr-fio-nome' data-i='" + i + "' value='" + esc(it.corFio || "") + "'>" +
+      "<input placeholder='Cor dos metais (nome)' data-campo='cr-metais-nome' data-i='" + i + "' value='" + esc(it.corMetais || "") + "'></div>").join("");
     const extras = (f.extras || []).map((x, i) =>
       "<div class='ag-linha'><input placeholder='Ex.: embalagem' data-campo='cr-extra-nome' data-i='" + i + "' value='" + esc(x.nome) + "'>" +
       "<input type='number' inputmode='decimal' step='0.01' placeholder='Valor' data-campo='cr-extra-valor' data-i='" + i + "' value='" + x.valor + "'>" +
@@ -4205,7 +4241,32 @@
       const el = e.target.closest("[data-acao]");
       if (!el) return;
       const a = el.dataset.acao;
-      if (a === "cr-aba") { CR.aba = el.dataset.v; CR.form = null; renderCrochet(); }
+      if (a === "cr-aba") { CR.aba = el.dataset.v; CR.form = null; CRX.novo = null; renderCrochet(); }
+      else if (a === "cr-novo-extra") { crxNovo(CR.aba === "ideias" ? "ideias" : (CR.aba === "conteudo" ? "conteudo" : "tarefas")); }
+      else if (a === "crx-cancelar") { CRX.novo = null; renderCrochet(); }
+      else if (a === "crx-salvar") {
+        const tipo = el.dataset.tipo;
+        const v = n => ((document.querySelector("[data-campo='" + n + "']") || {}).value || "").trim();
+        let obj = null, col = null;
+        if (tipo === "ideias") { if (!v("crx-texto")) { mostrarErro("Escreva a ideia."); return; } obj = { texto: v("crx-texto"), criadoEm: hojeEstudo() }; col = "crochetIdeias"; }
+        if (tipo === "conteudos") { if (!v("crx-url")) { mostrarErro("Cole o link."); return; } obj = { url: v("crx-url"), titulo: v("crx-titulo"), nota: v("crx-nota") }; col = "crochetConteudos"; }
+        if (tipo === "tarefas") { if (!v("crx-texto")) { mostrarErro("Escreva a tarefa."); return; } obj = { texto: v("crx-texto"), dataISO: v("crx-data") || hojeEstudo(), feito: false }; col = "crochetTarefas"; }
+        const ref = await colecao(col).add(obj);
+        const lista = tipo === "ideias" ? CRX.ideias : (tipo === "conteudos" ? CRX.conteudos : CRX.tarefas);
+        lista.push({ id: ref.id, ...obj });
+        CRX.novo = null; renderCrochet();
+      }
+      else if (a === "crx-del") {
+        if (!(await confirmar("Excluir?"))) return;
+        const col = { ideias: "crochetIdeias", conteudos: "crochetConteudos", tarefas: "crochetTarefas" }[el.dataset.tipo];
+        await colecao(col).doc(el.dataset.id).delete();
+        CRX[el.dataset.tipo] = CRX[el.dataset.tipo].filter(x => x.id !== el.dataset.id);
+        renderCrochet();
+      }
+      else if (a === "crx-tarefa-toggle") {
+        const t = CRX.tarefas.find(x => x.id === el.dataset.id);
+        if (t) { t.feito = !t.feito; await colecao("crochetTarefas").doc(t.id).update({ feito: t.feito }); renderCrochet(); }
+      }
       else if (a === "cr-novo-enc") { CR.form = { kind: "encomenda", itens: [{ produtoId: "", qtd: 1 }], clienteId: "", dataEntrega: hojeISO(), frete: false, valorFrete: "", endereco: "", extras: [], custo: "", sinalPago: false, valorSinal: "", obs: "" }; renderCrochet(); }
       else if (a === "cr-enc-edit") { const x = CR.encomendas.find(y => y.id === el.dataset.id); if (x) { CR.form = formDeEncomenda(x); renderCrochet(); } }
       else if (a === "cr-prod-edit") { const p = CR.produtos.find(y => y.id === el.dataset.id); if (p) { CR.form = { kind: "produto", id: p.id, nome: p.nome, preco: p.preco || "", custo: p.custo || "", tempo: p.tempo || "", itens: (p.itens || []).join(", ") }; renderCrochet(); } }
@@ -4249,6 +4310,11 @@
     const f = CR.form;
     if (!c || !f) return;
     const muda = e.type === "change";
+    if (c === "cr-fio-nome" || c === "cr-metais-nome") {
+      const it = f.itens[Number(e.target.dataset.i)];
+      if (c === "cr-fio-nome") it.corFio = e.target.value; else it.corMetais = e.target.value;
+      return;
+    }
     if (c === "cr-item-prod" || c === "cr-item-qtd") {
       const it = f.itens[Number(e.target.dataset.i)];
       if (c === "cr-item-prod") it.produtoId = e.target.value; else it.qtd = e.target.value;
@@ -5155,6 +5221,7 @@
       "<p class='det-info'>Valor " + crFmt(e.valor) + " · custo " + crFmt(crCustoTotal(e)) + " · lucro " + crFmt(crNum(e.valor) - crCustoTotal(e)) + "</p>" +
       (e.sinalPago ? "<p class='det-info'>Sinal " + crFmt(e.valorSinal) + "</p>" : "") +
       ((e.descricao || e.obs) ? "<p class='det-obs'>" + esc(e.descricao || e.obs) + "</p>" : "") +
+      ((e.itens || []).some(x => x.corFio || x.corMetais) ? "<div class='det-tar'><small>Bolsas</small>" + e.itens.filter(x => x.corFio || x.corMetais).map(x => "<div class='det-linha'>" + esc((CR.produtos.find(p => p.id === x.produtoId) || {}).nome || "Produto") + " · fio: " + esc(x.corFio || "—") + " · metais: " + esc(x.corMetais || "—") + "</div>").join("") + "</div>" : "") +
       (extras ? "<div class='det-tar'><small>Custos extras</small>" + extras + "</div>" : "");
     detalheAbrir(html, () => { CR.form = formDeEncomenda(e); renderCrochet(); });
   }
