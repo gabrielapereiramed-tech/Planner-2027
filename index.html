@@ -930,6 +930,11 @@
   .previa { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; border: 1px solid #EADCE0; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; background: #FFFFFF; }
   .previa-dominio { font-size: 0.7rem; color: #6B6259; letter-spacing: .06em; text-transform: uppercase; }
   .previa small { color: #6B6259; }
+  .tarefa-x { border-top: 1px solid #F1ECE4; padding: 6px 0; }
+  .tarefa-x.atrasada .ck-texto { color: var(--burgundy); font-weight: 600; }
+  .tarefa-x.feita .ck-texto { text-decoration: line-through; color: #6B6259; }
+  .tarefa-desc { margin: 2px 0 0 32px; font-size: 0.8rem; color: #6B6259; white-space: pre-wrap; }
+  .faixa-atrasada { border-left: 4px solid var(--burgundy); }
 </style>
 </head>
 <body>
@@ -1506,7 +1511,7 @@
   function tratarCliqueInicio(e) {
     if (e.target.closest("[data-acao='frase-nova']")) { G.frase = escolherFraseDia(G.frase); renderInicio(); return; }
     const dia = e.target.closest("[data-acao='cal-dia']");
-    if (dia) { MD.dia = dia.dataset.iso; irPara("bora"); return; }
+    if (dia) { MD.dia = dia.dataset.iso; MD.vindoDaAgenda = true; irPara("bora"); return; }
     const nav = e.target.closest("[data-acao='cal-nav']");
     if (nav) {
       let m = MC.mes + Number(nav.dataset.d), a = MC.ano;
@@ -3983,7 +3988,8 @@
   async function carregarCrochet() {
     carregarCrX().then(() => renderCrochet());
     try {
-      const [p, c, e] = await Promise.all([colecao("crochetProdutos").get(), colecao("crochetClientes").get(), colecao("crochetEncomendas").get()]);
+      const [p, c, e, cu] = await Promise.all([colecao("crochetProdutos").get(), colecao("crochetClientes").get(), colecao("crochetEncomendas").get(), colecao("crochetCustos").get()]);
+      CR.custos = cu.docs.map(d => ({ id: d.id, ...d.data() }));
       CR.produtos = p.docs.map(d => ({ id: d.id, ...d.data() }));
       CR.clientes = c.docs.map(d => ({ id: d.id, ...d.data() }));
       CR.encomendas = e.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -3998,13 +4004,13 @@
   function renderCrochet() {
     const el = document.getElementById("crochet");
     if (!el) return;
-    const abas = [["encomendas", "Encomendas"], ["produtos", "Produtos"], ["clientes", "Clientes"], ["tarefas", "Tarefas"]].map(([v, n]) =>
+    const abas = [["encomendas", "Encomendas"], ["produtos", "Produtos"], ["clientes", "Clientes"], ["custos", "Custos"], ["tarefas", "Tarefas"]].map(([v, n]) =>
       "<button class='aba" + (CR.aba === v ? " ativo" : "") + "' data-acao='cr-aba' data-v='" + v + "'>" + n + "</button>").join("");
     const acaoAdd = CR.aba === "clientes" ? "cr-novo-cli" : (CR.aba === "produtos" ? "cr-novo-prod" : (CR.aba === "encomendas" ? "cr-novo-enc" : "cr-novo-extra"));
     el.innerHTML = "<h2>It's Crochet</h2><div class='cr-linha-abas'><div class='abas'>" + abas + "</div>" +
       "<button class='add-bordo-sm cr-add' data-acao='" + acaoAdd + "' aria-label='Adicionar'>+</button></div>" +
       "<input class='cr-busca' placeholder='Buscar por código, nome, número ou cidade' data-campo='cr-busca' value='" + esc(CR.busca || "") + "'>" +
-      (CR.aba === "clientes" ? htmlCrClientes() : (CR.aba === "produtos" ? htmlCrProdutosTab() : (CR.aba === "ideias" ? htmlCrIdeias() : (CR.aba === "conteudo" ? htmlCrConteudo() : (CR.aba === "tarefas" ? htmlCrTarefas() : htmlCrEncomendas())))));
+      (CR.aba === "clientes" ? htmlCrClientes() : (CR.aba === "produtos" ? htmlCrProdutosTab() : (CR.aba === "custos" ? htmlCrCustos() : (CR.aba === "tarefas" ? htmlCrTarefas() : htmlCrEncomendas()))));
   }
 
   // ----- Ideias, conteúdo (links com prévia) e tarefas com data -----
@@ -4030,11 +4036,31 @@
   }
   function htmlCrTarefas() {
     const hoje = hojeEstudo();
-    const lista = CRX.tarefas.slice().sort((a, b) => String(a.dataISO).localeCompare(String(b.dataISO))).map(x => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='crx-tarefa-toggle' data-id='" + x.id + "'>" + (x.feito ? "✓" : "") + "</button><span class='ck-texto'>" + esc(x.texto) + "</span><small>" + dataCurta(x.dataISO) + (x.dataISO < hoje && !x.feito ? " · atrasada" : "") + "</small><button class='excluir' data-acao='crx-del' data-tipo='tarefas' data-id='" + x.id + "'>×</button></div>").join("");
-    return (CRX.novo === "tarefas" ? "<div class='ag-form'><input placeholder='O que fazer' data-campo='crx-texto'><input type='date' data-campo='crx-data' value='" + hoje + "'><div class='centro'><button class='secundario' data-acao='crx-cancelar'>cancelar</button><button class='grande' data-acao='crx-salvar' data-tipo='tarefas'>salvar</button></div></div>" : "") +
-      (lista || "<p class='vazio'>Nenhuma tarefa.</p>");
+    const linha = x => "<div class='tarefa-x" + (x.feito ? " feita" : "") + (x.dataISO < hoje && !x.feito ? " atrasada" : "") + "'><div class='ck-item'><button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='crx-tarefa-toggle' data-id='" + x.id + "'>" + (x.feito ? "✓" : "") + "</button><span class='ck-texto'>" + esc(x.texto) + "</span>" +
+      "<button class='excluir' data-acao='crx-del' data-tipo='tarefas' data-id='" + x.id + "' aria-label='Excluir'>×</button></div>" + (x.desc ? "<p class='tarefa-desc'>" + esc(x.desc) + "</p>" : "") + "</div>";
+    const pendentes = CRX.tarefas.filter(x => !x.feito);
+    const atrasadas = pendentes.filter(x => x.dataISO < hoje).sort((a, b) => String(a.dataISO).localeCompare(String(b.dataISO)));
+    const porDia = {};
+    pendentes.filter(x => x.dataISO >= hoje).forEach(x => { (porDia[x.dataISO] = porDia[x.dataISO] || []).push(x); });
+    const feitas = CRX.tarefas.filter(x => x.feito);
+    let lista = "";
+    if (atrasadas.length) lista += "<div class='bloco faixa-atrasada'><h3>Atrasadas</h3>" + atrasadas.map(linha).join("") + "</div>";
+    Object.keys(porDia).sort().forEach(d => { lista += "<div class='bloco'><h3>" + (d === hoje ? "Hoje · " : "") + dataCurta(d) + "</h3>" + porDia[d].map(linha).join("") + "</div>"; });
+    if (feitas.length) lista += "<div class='bloco'><h3>Feitas</h3>" + feitas.map(linha).join("") + "</div>";
+    const form = CRX.novo === "tarefas" ? "<div class='ag-form'><input placeholder='O que fazer' data-campo='crx-texto'><textarea placeholder='Descrição (opcional)' data-campo='crx-desc'></textarea><input type='date' data-campo='crx-data' value='" + hoje + "'><div class='centro'><button class='secundario' data-acao='crx-cancelar'>cancelar</button><button class='grande' data-acao='crx-salvar' data-tipo='tarefas'>salvar</button></div></div>" : "";
+    return form + (lista || "<p class='vazio'>Nenhuma tarefa.</p>");
   }
+
   function crxNovo(tipo) { CRX.novo = tipo; renderCrochet(); }
+  function htmlCrCustos() {
+    const lista = (CR.custos || []).slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome))).map(c =>
+      "<div class='es-linha'><span class='es-texto'><strong>" + esc(c.nome) + "</strong><small>" + crFmt(c.valor) + "</small></span><button class='excluir' data-acao='cr-custo-del' data-id='" + c.id + "' aria-label='Excluir'>×</button></div>").join("");
+    return "<div class='bloco'><h3>Custos salvos</h3>" + (lista || "<p class='vazio'>Nenhum custo salvo.</p>") +
+      "<div class='ag-linha' style='margin-top:10px'><input placeholder='Ex.: fio de algodão, embalagem' data-campo='cr-custo-nome'><input type='number' inputmode='decimal' step='0.01' placeholder='Valor' data-campo='cr-custo-valor'><button class='mini' data-acao='cr-custo-add'>adicionar</button></div></div>";
+  }
+  function htmlOpcoesCusto() {
+    return "<option value=''>Escolher custo salvo</option>" + (CR.custos || []).map(c => "<option value='" + c.id + "'>" + esc(c.nome) + " · " + crFmt(c.valor) + "</option>").join("");
+  }
 
   function crItens(e) {
     if (Array.isArray(e.itens) && e.itens.length) return e.itens;
@@ -4048,7 +4074,7 @@
   function crValorItens(itens) { return itens.reduce((a, i) => { const p = crProduto(i.produtoId); return a + (p ? (Number(p.preco) || 0) * (Number(i.qtd) || 1) : 0); }, 0); }
   function crCustoItens(itens) { return itens.reduce((a, i) => { const p = crProduto(i.produtoId); return a + (p ? (Number(p.custo) || 0) * (Number(i.qtd) || 1) : 0); }, 0); }
   function formDeEncomenda(e) {
-    return { kind: "encomenda", id: e.id, itens: crItens(e).map(i => ({ produtoId: i.produtoId, qtd: i.qtd })), clienteId: e.clienteId || "", dataEntrega: e.dataEntrega || hojeISO(),
+    return { kind: "encomenda", id: e.id, itens: crItens(e).map(i => ({ produtoId: i.produtoId, qtd: i.qtd, corFio: i.corFio || "", corMetais: i.corMetais || "" })), clienteId: e.clienteId || "", dataEntrega: e.dataEntrega || hojeISO(),
       frete: !!e.frete, valorFrete: e.valorFrete || "", endereco: e.endereco || "", extras: (e.extras || []).map(x => ({ nome: x.nome, valor: x.valor })),
       custo: e.custo != null ? e.custo : "", sinalPago: !!e.sinalPago, valorSinal: e.valorSinal || "", obs: e.obs || "" };
   }
@@ -4129,6 +4155,7 @@
       (f.frete ? "<div class='ag-linha'><input type='number' inputmode='decimal' step='0.01' placeholder='Valor do frete' data-campo='cr-valor-frete' value='" + f.valorFrete + "'>" +
         "<input placeholder='Endereço' data-campo='cr-endereco' value='" + esc(f.endereco) + "'></div>" : "") +
       "<label>Custos extras (embalagens, deslocamento...)</label>" + extras +
+      "<div class='ag-linha'><select data-campo='cr-custo-salvo'>" + htmlOpcoesCusto() + "</select></div>" +
       "<div class='centro'><button class='secundario' data-acao='cr-extra-add'>+ Custo extra</button></div>" +
       "<label>Custo de produção (pode ser alterado)</label><input type='number' inputmode='decimal' step='0.01' data-campo='cr-custo' value='" + f.custo + "'>" +
       "<label style='display:flex;gap:6px;align-items:center'><input type='checkbox' data-campo='cr-sinal' style='width:auto;margin:0' " + (f.sinalPago ? "checked" : "") + "> Sinal pago</label>" +
@@ -4145,6 +4172,7 @@
       "<input type='number' inputmode='decimal' step='0.01' placeholder='Custo para produzir' data-campo='cr-prod-custo' value='" + f.custo + "'></div>" +
       "<div class='ag-linha'><input type='number' inputmode='numeric' placeholder='Tempo (minutos)' data-campo='cr-prod-tempo' value='" + f.tempo + "'>" +
       "<input placeholder='Código: gerado automaticamente' value='" + esc(gerarCodigoProduto(f.nome)) + "' disabled></div>" +
+      "<select data-campo='cr-prod-custo-salvo'>" + htmlOpcoesCusto() + "</select>" +
       "<input placeholder='Itens para produzir (separe por vírgula)' data-campo='cr-prod-itens' value='" + esc(f.itens) + "'>" +
       "<div class='centro'><button class='secundario' data-acao='cr-cancelar'>Cancelar</button><button class='grande' data-acao='cr-salvar'>Salvar</button></div></div>";
   }
@@ -4242,6 +4270,19 @@
       if (!el) return;
       const a = el.dataset.acao;
       if (a === "cr-aba") { CR.aba = el.dataset.v; CR.form = null; CRX.novo = null; renderCrochet(); }
+      else if (a === "cr-custo-add") {
+        const nome = ((document.querySelector("[data-campo='cr-custo-nome']") || {}).value || "").trim();
+        const valor = crNum((document.querySelector("[data-campo='cr-custo-valor']") || {}).value);
+        if (!nome) { mostrarErro("Escreva o nome do custo."); return; }
+        const obj = { nome: nome, valor: valor };
+        const ref = await colecao("crochetCustos").add(obj);
+        CR.custos = (CR.custos || []).concat([{ id: ref.id, ...obj }]); renderCrochet();
+      }
+      else if (a === "cr-custo-del") {
+        if (!(await confirmar("Excluir este custo salvo?"))) return;
+        await colecao("crochetCustos").doc(el.dataset.id).delete();
+        CR.custos = (CR.custos || []).filter(x => x.id !== el.dataset.id); renderCrochet();
+      }
       else if (a === "cr-novo-extra") { crxNovo(CR.aba === "ideias" ? "ideias" : (CR.aba === "conteudo" ? "conteudo" : "tarefas")); }
       else if (a === "crx-cancelar") { CRX.novo = null; renderCrochet(); }
       else if (a === "crx-salvar") {
@@ -4250,7 +4291,7 @@
         let obj = null, col = null;
         if (tipo === "ideias") { if (!v("crx-texto")) { mostrarErro("Escreva a ideia."); return; } obj = { texto: v("crx-texto"), criadoEm: hojeEstudo() }; col = "crochetIdeias"; }
         if (tipo === "conteudos") { if (!v("crx-url")) { mostrarErro("Cole o link."); return; } obj = { url: v("crx-url"), titulo: v("crx-titulo"), nota: v("crx-nota") }; col = "crochetConteudos"; }
-        if (tipo === "tarefas") { if (!v("crx-texto")) { mostrarErro("Escreva a tarefa."); return; } obj = { texto: v("crx-texto"), dataISO: v("crx-data") || hojeEstudo(), feito: false }; col = "crochetTarefas"; }
+        if (tipo === "tarefas") { if (!v("crx-texto")) { mostrarErro("Escreva a tarefa."); return; } obj = { texto: v("crx-texto"), desc: v("crx-desc") || null, dataISO: v("crx-data") || hojeEstudo(), feito: false }; col = "crochetTarefas"; }
         const ref = await colecao(col).add(obj);
         const lista = tipo === "ideias" ? CRX.ideias : (tipo === "conteudos" ? CRX.conteudos : CRX.tarefas);
         lista.push({ id: ref.id, ...obj });
@@ -4310,6 +4351,16 @@
     const f = CR.form;
     if (!c || !f) return;
     const muda = e.type === "change";
+    if (c === "cr-custo-salvo") {
+      const modelo = (CR.custos || []).find(x => x.id === e.target.value);
+      if (modelo) { f.extras = (f.extras || []).concat([{ nome: modelo.nome, valor: modelo.valor }]); renderCrochet(); }
+      return;
+    }
+    if (c === "cr-prod-custo-salvo") {
+      const modelo = (CR.custos || []).find(x => x.id === e.target.value);
+      if (modelo) { f.custo = String((Number(f.custo) || 0) + Number(modelo.valor || 0)); renderCrochet(); }
+      return;
+    }
     if (c === "cr-fio-nome" || c === "cr-metais-nome") {
       const it = f.itens[Number(e.target.dataset.i)];
       if (c === "cr-fio-nome") it.corFio = e.target.value; else it.corMetais = e.target.value;
@@ -4356,7 +4407,7 @@
     if (!f) return;
     try {
       if (f.kind === "encomenda") {
-        const itens = (f.itens || []).filter(i => i.produtoId).map(i => ({ produtoId: i.produtoId, qtd: Math.max(1, Number(i.qtd) || 1) }));
+        const itens = (f.itens || []).filter(i => i.produtoId).map(i => ({ produtoId: i.produtoId, qtd: Math.max(1, Number(i.qtd) || 1), corFio: i.corFio || "", corMetais: i.corMetais || "" }));
         if (!itens.length) { mostrarErro("Adicione pelo menos um produto."); return; }
         const base = {
           itens: itens, clienteId: f.clienteId || null, dataEntrega: f.dataEntrega || null,
