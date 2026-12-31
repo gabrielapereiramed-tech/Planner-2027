@@ -646,9 +646,11 @@
   .cr-linha-abas .abas { flex: 1; min-width: 0; margin: 0; }
   .cr-add { flex-shrink: 0; width: 36px !important; height: 36px !important; font-size: 20px !important; }
   .cr-tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; margin: 0 4px 4px 0; }
-  .cr-tag.pago { background: #D0D996; color: #2B2420; }
+  .cr-tag.pago { background: var(--burgundy); color: var(--on-burgundy, #FFFFFF); }
+  .cr-tag.prod { background: #E9DCC7; color: #2B2420; }
+  .cr-tag.falta { background: #F4A261; color: #2B2420; }
   .cr-tag.sinal { background: #F4A261; color: #2B2420; }
-  .cr-tag.pagar { background: var(--burgundy); color: #FFFFFF; }
+  .cr-tag.pagar { background: #D0D996; color: #2B2420; }
   .geral-topo { border: 1px solid #E7E5E4; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; background: #FFFFFF; }
   .geral-data { display: block; color: #6B6259; font-size: 0.78rem; text-transform: capitalize; }
   .geral-frase { font-family: Georgia, serif; font-size: 1.1rem; color: var(--burgundy); margin: 6px 0 10px; line-height: 1.35; }
@@ -935,6 +937,8 @@
   .tarefa-x.feita .ck-texto { text-decoration: line-through; color: #6B6259; }
   .tarefa-desc { margin: 2px 0 0 32px; font-size: 0.8rem; color: #6B6259; white-space: pre-wrap; }
   .faixa-atrasada { border-left: 4px solid var(--burgundy); }
+  .det-desc small { display: block; color: #7A5560; font-size: 0.7rem; letter-spacing: .12em; text-transform: uppercase; }
+  .det-desc p { font-family: Poppins, system-ui, sans-serif !important; font-style: normal !important; font-size: 0.92rem; white-space: pre-wrap; margin: 4px 0 0; }
 </style>
 </head>
 <body>
@@ -4111,12 +4115,14 @@
       const pagar = crNum(e.valor) - crPago(e);
       const tags = (e.paga ? "<span class='cr-tag pago'>Total pago " + crFmt(e.valor) + "</span>" : "") +
         (!e.paga && e.sinalPago ? "<span class='cr-tag sinal'>Sinal pago " + crFmt(e.valorSinal) + "</span>" : "") +
-        (!e.paga && pagar > 0 ? "<span class='cr-tag pagar'>A pagar " + crFmt(pagar) + "</span>" : "");
+        (!e.paga && pagar > 0 ? "<span class='cr-tag pagar'>A pagar " + crFmt(pagar) + "</span>" : "") +
+        (e.pronto ? "<span class='cr-tag prod'>produzido</span>" : "<span class='cr-tag falta'>falta produzir</span>");
       return "<div class='es-linha es-info' data-acao='cr-enc-ver' data-id='" + e.id + "' style='cursor:pointer'><span class='es-texto'>" + tags +
         "<strong>" + numOf(e) + esc(crNomeItens(e)) + "</strong>" +
         "<small>" + (cli ? esc(cli.nome) : "") + (e.dataEntrega ? " · entrega " + dataCurta(e.dataEntrega) : "") + (e.frete ? " · com frete" : "") + "</small>" +
         "<small>valor " + crFmt(e.valor) + " · custo " + crFmt(crCustoTotal(e)) + " · lucro " + crFmt(crNum(e.valor) - crCustoTotal(e)) + "</small>" +
-        "<div class='es-chips'><button class='chip-acao" + (e.entregue ? " ok" : "") + "' data-acao='cr-entregue' data-id='" + e.id + "'>" + (e.entregue ? "Entregue ✓" : "Entregue") + "</button>" +
+        "<div class='es-chips'><button class='chip-acao" + (e.pronto ? " ok" : "") + "' data-acao='cr-pronto' data-id='" + e.id + "'>" + (e.pronto ? "Pronto ✓" : "Pronto") + "</button>" +
+        "<button class='chip-acao" + (e.entregue ? " ok" : "") + "' data-acao='cr-entregue' data-id='" + e.id + "'>" + (e.entregue ? "Entregue ✓" : "Entregue") + "</button>" +
         "<button class='chip-acao" + (e.paga ? " ok" : "") + "' data-acao='cr-paga' data-id='" + e.id + "'>" + (e.paga ? "Paga ✓" : "Paga") + "</button></div></span>" +
         "<button class='excluir' data-acao='cr-enc-edit' data-id='" + e.id + "' aria-label='Editar encomenda'>✎</button>" +
         "<button class='excluir' data-acao='cr-del-enc' data-id='" + e.id + "' aria-label='Excluir encomenda'>×</button></div>";
@@ -4224,7 +4230,8 @@
         "<small>Entrega: " + (enc.dataEntrega ? dataCurta(enc.dataEntrega) : "sem data") + "</small>" +
         "<small>Valor: " + crFmt(enc.valor) + " · Custo: " + crFmt(enc.custo) + " · Lucro: " + crFmt(crNum(enc.valor) - crNum(enc.custo)) + "</small>" +
         (enc.obs ? "<small>Observações: " + esc(enc.obs) + "</small>" : "") +
-        "<div class='es-chips'><button class='chip-acao" + (enc.entregue ? " ok" : "") + "' data-acao='cr-entregue' data-id='" + enc.id + "'>" + (enc.entregue ? "Entregue ✓" : "Entregue") + "</button>" +
+        "<div class='es-chips'><button class='chip-acao" + (enc.pronto ? " ok" : "") + "' data-acao='cr-pronto' data-id='" + enc.id + "'>" + (enc.pronto ? "Pronto ✓" : "Pronto") + "</button>" +
+        "<button class='chip-acao" + (enc.entregue ? " ok" : "") + "' data-acao='cr-entregue' data-id='" + enc.id + "'>" + (enc.entregue ? "Entregue ✓" : "Entregue") + "</button>" +
         "<button class='chip-acao" + (enc.paga ? " ok" : "") + "' data-acao='cr-paga' data-id='" + enc.id + "'>" + (enc.paga ? "Paga ✓" : "Paga") + "</button></div></span></div></div>";
     }
     return "<div class='es-acoes'><button class='secundario' data-acao='cr-cli-voltar'>← Clientes</button></div>" +
@@ -4325,8 +4332,8 @@
       else if (a === "cr-cli-voltar") { CR.cliSel = null; CR.encSel = null; renderCrochet(); }
       else if (a === "cr-enc-sel") { CR.encSel = CR.encSel === el.dataset.id ? null : el.dataset.id; renderCrochet(); }
       else if (a === "cr-salvar") await salvarCrochet();
-      else if (a === "cr-entregue" || a === "cr-paga") {
-        const campo = a === "cr-entregue" ? "entregue" : "paga";
+      else if (a === "cr-entregue" || a === "cr-paga" || a === "cr-pronto") {
+        const campo = a === "cr-entregue" ? "entregue" : (a === "cr-paga" ? "paga" : "pronto");
         const x = CR.encomendas.find(y => y.id === el.dataset.id);
         if (!x) return;
         x[campo] = !x[campo];
@@ -5271,9 +5278,9 @@
       (e.frete ? "<p class='det-obs'>Frete " + crFmt(e.valorFrete) + (e.endereco ? " · " + esc(e.endereco) : "") + "</p>" : "") +
       "<p class='det-info'>Valor " + crFmt(e.valor) + " · custo " + crFmt(crCustoTotal(e)) + " · lucro " + crFmt(crNum(e.valor) - crCustoTotal(e)) + "</p>" +
       (e.sinalPago ? "<p class='det-info'>Sinal " + crFmt(e.valorSinal) + "</p>" : "") +
-      ((e.descricao || e.obs) ? "<p class='det-obs'>" + esc(e.descricao || e.obs) + "</p>" : "") +
+      ((e.descricao || e.obs) ? "<div class='det-desc'><small>Descrição do pedido</small><p>" + esc(e.descricao || e.obs) + "</p></div>" : "") +
       ((e.itens || []).some(x => x.corFio || x.corMetais) ? "<div class='det-tar'><small>Bolsas</small>" + e.itens.filter(x => x.corFio || x.corMetais).map(x => "<div class='det-linha'>" + esc((CR.produtos.find(p => p.id === x.produtoId) || {}).nome || "Produto") + " · fio: " + esc(x.corFio || "—") + " · metais: " + esc(x.corMetais || "—") + "</div>").join("") + "</div>" : "") +
-      (extras ? "<div class='det-tar'><small>Custos extras</small>" + extras + "</div>" : "");
+      (extras ? "<div class='det-tar'><small>Custos extras</small>" + extras + "<div class='det-linha'><strong>Total de custos: " + crFmt(crCustoTotal(e)) + "</strong></div></div>" : "");
     detalheAbrir(html, () => { CR.form = formDeEncomenda(e); renderCrochet(); });
   }
 
