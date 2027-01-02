@@ -979,6 +979,10 @@
   .mt2-topo { margin: 12px 0 16px; }
   .metas-cabeca { margin-bottom: 16px; }
   .mt2-titulo, .mt2-desc { margin-bottom: 8px; }
+  .mt2-catbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
+  .mt2-catchip i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .mt2-gcat { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; flex-wrap: wrap; }
+  .mt2-grade { margin-top: 18px; }
 </style>
 </head>
 <body>
@@ -4925,7 +4929,7 @@
 
 
   // ---------- Metas (nova versão): objetivos independentes, períodos opcionais, tarefas e resultados ----------
-  const MT = { lista: [], abertaId: null, editando: false, form: null, add: {}, cat: "" };
+  const MT = { lista: [], abertaId: null, editando: false, form: null, add: {}, cat: "", cats: [], catCor: null, gerir: false };
   function uiAdd(st, k, form) {
     const obj = st === "MT" ? MT : ES;
     if (obj.add && obj.add[k]) return form + "<div class='centro'><button class='secundario' data-acao='ui-fechar' data-s='" + st + "' data-k='" + k + "'>fechar</button></div>";
@@ -4943,7 +4947,8 @@
   function mtId() { return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function mtAba() { return MT.lista.find(m => m.id === MT.abertaId); }
   async function carregarMetas() {
-    const snap = await colecao("metasV2").get();
+    const [snap, cs] = await Promise.all([colecao("metasV2").get(), colecao("metasCategorias").get()]);
+    MT.cats = cs.docs.map(d => ({ id: d.id, ...d.data() }));
     MT.lista = snap.docs.map(d => {
       const x = d.data();
       return { id: d.id, titulo: x.titulo || "", descricao: x.descricao || "", categoria: x.categoria || "", prazo: x.prazo || null,
@@ -4983,16 +4988,21 @@
     const p = m.periodos.find(x => x.id === loc);
     return p ? p[kind] : [];
   }
-  function mtCorCategoria(m) { return "var(--burgundy)"; }
+  function mtCorCategoria(m) { const c = (MT.cats || []).find(x => x.nome === m.categoria); return c ? c.cor : "var(--burgundy)"; }
 
   function renderMetas() {
     const el = document.getElementById("metas");
     if (!el) return;
     if (MT.abertaId && mtAba()) return renderMetaDetalhe(el);
     MT.abertaId = null;
-    const cats = [...new Set(MT.lista.map(m => m.categoria).filter(Boolean))];
-    const chips = "<div class='es-chips'><button class='chip-acao" + (!MT.cat ? " ruim" : "") + "' data-acao='mt2-cat' data-v=''>todas</button>" +
-      cats.map(c => "<button class='chip-acao" + (MT.cat === c ? " ruim" : "") + "' data-acao='mt2-cat' data-v='" + esc(c) + "'>" + esc(c) + "</button>").join("") + "</div>";
+    const nomes = [...new Set([...MT.cats.map(c => c.nome), ...MT.lista.map(m => m.categoria)].filter(Boolean))];
+    const corDe = n => { const c = MT.cats.find(x => x.nome === n); return c ? c.cor : "#D9CFC0"; };
+    const chips = "<div class='mt2-catbar'><button class='chip-acao" + (!MT.cat ? " ruim" : "") + "' data-acao='mt2-cat' data-v=''>todas</button>" +
+      nomes.map(c => "<button class='chip-acao mt2-catchip" + (MT.cat === c ? " ruim" : "") + "' data-acao='mt2-cat' data-v='" + esc(c) + "'><i style='background:" + corDe(c) + "'></i>" + esc(c) + "</button>").join("") +
+      "<button class='chip-acao' data-acao='mt2-catnova'>+ categoria</button><button class='chip-acao' data-acao='mt2-catgerir'>cores</button></div>";
+    const catForm = MT.form === "categoria" ? "<div class='bloco'><h3>Nova categoria</h3><input placeholder='Nome da categoria' data-campo='mt2-cat-nome'>" + htmlSeletorCor("mt2-cat", MT.catCor || corPrincipalAtual(), null) +
+      "<div class='centro'><button class='secundario' data-acao='mt2-cancelar'>cancelar</button><button class='grande' data-acao='mt2-salvar-cat'>salvar</button></div></div>" : "";
+    const gerir = MT.gerir ? "<div class='bloco'><h3>Cores das categorias</h3>" + MT.cats.map((c, i) => "<div class='mt2-gcat'><strong>" + esc(c.nome) + "</strong>" + htmlSeletorCor("mt2-gcat", c.cor, i) + "</div>").join("") + "</div>" : "";
     const form = MT.form === "nova" ? "<div class='bloco'><h3>Nova meta</h3>" +
       "<input placeholder='Título da meta' data-campo='mt2-novo-titulo'>" +
       "<textarea placeholder='Descrição' data-campo='mt2-novo-descricao'></textarea>" +
@@ -5005,14 +5015,15 @@
       return "<div class='mt2-card' data-acao='mt2-abrir' data-id='" + m.id + "' style='border-top:6px solid " + mtCorCategoria(m) + "'>" +
         "<div class='mt2-card-txt'><small>" + esc(m.categoria || "sem categoria") + "</small><strong>" + esc(m.titulo) + "</strong>" +
         "<small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + " · " + m.periodos.length + " período(s)</small>" + mtPill(mtStatus(itens)) + "</div>" +
-        mtAnel(mtProgressoMeta(m), "var(--burgundy)") + "</div>";
+        mtAnel(mtProgressoMeta(m), mtCorCategoria(m)) + "</div>";
     }).join("");
     el.innerHTML = "<div class='metas-cabeca'><h2>Metas</h2><button class='add-bordo-sm' data-acao='mt2-nova' aria-label='Nova meta'>+</button></div>" +
-      chips + form + "<div class='mt2-grade'>" + (cards || "<p class='vazio'>Nenhuma meta ainda. Toque em + para criar.</p>") + "</div>";
+      chips + catForm + gerir + form + "<div class='mt2-grade'>" + (cards || "<p class='vazio'>Nenhuma meta ainda. Toque em + para criar.</p>") + "</div>";
   }
 
   function mtSecaoItens(m, loc, kind, titulo, ed) {
     const lista = mtLista(m, loc, kind);
+    if (!ed && !lista.length) return "";
     const ehRes = kind === "resultados";
     const linhas = lista.map(x => {
       if (ehRes) return "<div class='mt2-res'>" + (ed ? "<input class='mt2-in' data-campo='mt2-txt' data-loc='" + loc + "' data-kind='" + kind + "' data-id='" + x.id + "' value='" + esc(x.texto) + "'><button class='mini' data-acao='mt2-del' data-loc='" + loc + "' data-kind='" + kind + "' data-id='" + x.id + "' aria-label='Excluir'>×</button>" : "<span>• " + esc(x.texto) + "</span>") + "</div>";
@@ -5055,7 +5066,7 @@
         "<small>" + esc(m.categoria || "sem categoria") + " · " + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + "</small></div>";
     el.innerHTML = "<div class='metas-cabeca'><button class='secundario' data-acao='mt2-voltar'>← metas</button>" +
       "<button class='" + (ed ? "chip-acao ok" : "chip-acao") + "' data-acao='mt2-editar'>" + (ed ? "concluir edição" : "editar") + "</button></div>" +
-      "<div class='mt2-topo'>" + mtAnel(pct, "var(--burgundy)") + "<div>" + mtPill(st) + "<small>" + pct + "% concluído</small></div></div>" +
+      "<div class='mt2-topo'>" + mtAnel(pct, mtCorCategoria(m)) + "<div>" + mtPill(st) + "<small>" + pct + "% concluído</small></div></div>" +
       cabeca +
       mtSecaoItens(m, "meta", "tarefas", "Tarefas da meta", ed) +
       mtSecaoItens(m, "meta", "resultados", "Resultados planejados da meta", ed) +
@@ -5074,6 +5085,16 @@
       if (a === "mt2-nova") { MT.form = "nova"; renderMetas(); }
       else if (a === "mt2-cancelar") { MT.form = null; renderMetas(); }
       else if (a === "mt2-cat") { MT.cat = el.dataset.v; renderMetas(); }
+      else if (a === "mt2-catnova") { MT.form = "categoria"; MT.catCor = corPrincipalAtual(); renderMetas(); }
+      else if (a === "mt2-catgerir") { MT.gerir = !MT.gerir; renderMetas(); }
+      else if (a === "mt2-salvar-cat") {
+        const nome = ((document.querySelector("[data-campo='mt2-cat-nome']") || {}).value || "").trim();
+        if (!nome) { mostrarErro("Dê um nome à categoria."); return; }
+        const obj = { nome, cor: MT.catCor || corPrincipalAtual() };
+        const ref = await colecao("metasCategorias").add(obj);
+        MT.cats.push({ id: ref.id, ...obj });
+        MT.form = null; renderMetas();
+      }
       else if (a === "mt2-salvar-nova") {
         const titulo = val("mt2-novo-titulo");
         if (!titulo) { mostrarErro("Dê um título à meta."); return; }
@@ -5146,6 +5167,20 @@
         const fora = m.periodos.length ? soma > 100 : Math.round(soma) !== 100;
         if (fora && !(await confirmar("Isso não está somando 100%" + (m.periodos.length ? " (passou de 100%)" : "") + ". Continuar?"))) { it.peso = antigo; renderMetas(); return; }
         await mtSalvar(m, mt2Campos(m)); renderMetas(); return;
+      }
+      if (c === "mt2-cat-cor" || c === "mt2-cat-hex") {
+        const v = t.value.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(v) || c === "mt2-cat-cor") MT.catCor = v.toLowerCase();
+        return;
+      }
+      if (c === "mt2-gcat-cor" || c === "mt2-gcat-hex") {
+        const v = t.value.trim();
+        if (!/^#[0-9a-fA-F]{6}$/.test(v)) return;
+        const cat = MT.cats[Number(t.dataset.i)];
+        if (!cat) return;
+        cat.cor = v.toLowerCase();
+        if (e.type === "change") { await colecao("metasCategorias").doc(cat.id).update({ cor: cat.cor }); renderMetas(); }
+        return;
       }
       if (c === "mt2-campo" && m) { await mtSalvar(m, { [t.dataset.f]: t.dataset.f === "prazo" ? (t.value || null) : t.value }); return; }
       if (c === "mt2-txt" && m) {
