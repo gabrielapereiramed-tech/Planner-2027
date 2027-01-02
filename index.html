@@ -939,6 +939,11 @@
   .faixa-atrasada { border-left: 4px solid var(--burgundy); }
   .det-desc small { display: block; color: #7A5560; font-size: 0.7rem; letter-spacing: .12em; text-transform: uppercase; }
   .det-desc p { font-family: Poppins, system-ui, sans-serif !important; font-style: normal !important; font-size: 0.92rem; white-space: pre-wrap; margin: 4px 0 0; }
+  .cr-tag.pagar { background: #F4A261 !important; color: #2B2420 !important; }
+  .cr-tag.sinal { background: #A8C686 !important; color: #2B2420 !important; }
+  .cr-balanco { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .cr-balanco small { display: block; color: #6B6259; font-size: 0.72rem; }
+  .cr-balanco strong { font-size: 1rem; }
 </style>
 </head>
 <body>
@@ -4014,7 +4019,7 @@
     el.innerHTML = "<h2>It's Crochet</h2><div class='cr-linha-abas'><div class='abas'>" + abas + "</div>" +
       "<button class='add-bordo-sm cr-add' data-acao='" + acaoAdd + "' aria-label='Adicionar'>+</button></div>" +
       "<input class='cr-busca' placeholder='Buscar por código, nome, número ou cidade' data-campo='cr-busca' value='" + esc(CR.busca || "") + "'>" +
-      (CR.aba === "clientes" ? htmlCrClientes() : (CR.aba === "produtos" ? htmlCrProdutosTab() : (CR.aba === "custos" ? htmlCrCustos() : (CR.aba === "tarefas" ? htmlCrTarefas() : htmlCrEncomendas()))));
+      (CR.aba === "clientes" ? htmlCrClientes() : (CR.aba === "produtos" ? htmlCrProdutosTab() : (CR.aba === "custos" ? htmlCrCustos() : (CR.aba === "tarefas" ? htmlCrTarefas() : htmlBalancoCr() + htmlCrEncomendas()))));
   }
 
   // ----- Ideias, conteúdo (links com prévia) e tarefas com data -----
@@ -4092,6 +4097,18 @@
   function crCustoTotal(e) { return crNum(e.custo) + (e.extras || []).reduce((a, x) => a + crNum(x.valor), 0); }
   function crPago(e) { return e.paga ? crNum(e.valor) : (e.sinalPago ? crNum(e.valorSinal) : 0); }
 
+  function htmlBalancoCr() {
+    const ym = hojeEstudo().slice(0, 7);
+    const doMes = CR.encomendas.filter(e => String(e.dataEntrega || "").slice(0, 7) === ym);
+    const vendido = doMes.reduce((a, e) => a + crNum(e.valor), 0);
+    const lucro = doMes.reduce((a, e) => a + crNum(e.valor) - crCustoTotal(e), 0);
+    const produzir = CR.encomendas.filter(e => !e.pronto && !e.entregue);
+    return "<div class='bloco'><h3>Balanço do mês</h3><div class='cr-balanco'>" +
+      "<div><small>vendido</small><strong>" + crFmt(vendido) + "</strong></div>" +
+      "<div><small>lucro</small><strong>" + crFmt(lucro) + "</strong></div>" +
+      "<div><small>a produzir</small><strong>" + produzir.length + " pedido(s)</strong></div></div>" +
+      (produzir.length ? "<p class='vazio' style='text-align:left'>" + produzir.map(e => (e.numero ? "#" + String(e.numero).padStart(3, "0") + " " : "") + esc(crNomeItens(e))).join(" · ") + "</p>" : "") + "</div>";
+  }
   function htmlCrEncomendas() {
     const numOf = e => (e.numero ? "#" + String(e.numero).padStart(3, "0") + " · " : "");
     const andamento = CR.encomendas.filter(e => !e.entregue && crBuscaOk(crTextoEnc(e))).sort((a, b) => {
@@ -4160,9 +4177,9 @@
       "<label style='display:flex;gap:6px;align-items:center'><input type='checkbox' data-campo='cr-frete' style='width:auto;margin:0' " + (f.frete ? "checked" : "") + "> Tem frete</label>" +
       (f.frete ? "<div class='ag-linha'><input type='number' inputmode='decimal' step='0.01' placeholder='Valor do frete' data-campo='cr-valor-frete' value='" + f.valorFrete + "'>" +
         "<input placeholder='Endereço' data-campo='cr-endereco' value='" + esc(f.endereco) + "'></div>" : "") +
-      "<label>Custos extras (embalagens, deslocamento...)</label>" + extras +
-      "<div class='ag-linha'><select data-campo='cr-custo-salvo'>" + htmlOpcoesCusto() + "</select></div>" +
-      "<div class='centro'><button class='secundario' data-acao='cr-extra-add'>+ Custo extra</button></div>" +
+      "<label>Custos de produção (embalagens, materiais...)</label>" + extras +
+      "<div class='ag-linha'><select data-campo='cr-custo-salvo'>" + htmlOpcoesCusto() + "</select><input type='number' inputmode='numeric' min='1' value='1' placeholder='Qtd' data-campo='cr-custo-qtd' style='width:80px'></div>" +
+      "<div class='centro'><button class='secundario' data-acao='cr-extra-add'>+ Custo de produção</button></div>" +
       "<label>Custo de produção (pode ser alterado)</label><input type='number' inputmode='decimal' step='0.01' data-campo='cr-custo' value='" + f.custo + "'>" +
       "<label style='display:flex;gap:6px;align-items:center'><input type='checkbox' data-campo='cr-sinal' style='width:auto;margin:0' " + (f.sinalPago ? "checked" : "") + "> Sinal pago</label>" +
       (f.sinalPago ? "<input type='number' inputmode='decimal' step='0.01' placeholder='Valor do sinal' data-campo='cr-valor-sinal' value='" + f.valorSinal + "'>" : "") +
@@ -4360,7 +4377,8 @@
     const muda = e.type === "change";
     if (c === "cr-custo-salvo") {
       const modelo = (CR.custos || []).find(x => x.id === e.target.value);
-      if (modelo) { f.extras = (f.extras || []).concat([{ nome: modelo.nome, valor: modelo.valor }]); renderCrochet(); }
+      const qtd = Math.max(1, Math.floor(Number((document.querySelector("[data-campo='cr-custo-qtd']") || {}).value) || 1));
+      if (modelo) { f.extras = (f.extras || []).concat([{ nome: modelo.nome + (qtd > 1 ? " × " + qtd : ""), valor: Number(modelo.valor || 0) * qtd }]); renderCrochet(); }
       return;
     }
     if (c === "cr-prod-custo-salvo") {
@@ -5280,7 +5298,7 @@
       (e.sinalPago ? "<p class='det-info'>Sinal " + crFmt(e.valorSinal) + "</p>" : "") +
       ((e.descricao || e.obs) ? "<div class='det-desc'><small>Descrição do pedido</small><p>" + esc(e.descricao || e.obs) + "</p></div>" : "") +
       ((e.itens || []).some(x => x.corFio || x.corMetais) ? "<div class='det-tar'><small>Bolsas</small>" + e.itens.filter(x => x.corFio || x.corMetais).map(x => "<div class='det-linha'>" + esc((CR.produtos.find(p => p.id === x.produtoId) || {}).nome || "Produto") + " · fio: " + esc(x.corFio || "—") + " · metais: " + esc(x.corMetais || "—") + "</div>").join("") + "</div>" : "") +
-      (extras ? "<div class='det-tar'><small>Custos extras</small>" + extras + "<div class='det-linha'><strong>Total de custos: " + crFmt(crCustoTotal(e)) + "</strong></div></div>" : "");
+      (extras ? "<div class='det-tar'><small>Custos de produção</small>" + extras + "<div class='det-linha'><strong>Total de custos: " + crFmt(crCustoTotal(e)) + "</strong></div></div>" : "");
     detalheAbrir(html, () => { CR.form = formDeEncomenda(e); renderCrochet(); });
   }
 
