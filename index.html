@@ -963,6 +963,22 @@
   .mt2-per-topo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .mt2-in { flex: 1; min-width: 120px; }
   .mt2-mover { width: auto; max-width: 150px; font-size: 0.78rem; }
+  .mt2-sec { margin-top: 20px; padding-top: 12px; }
+  .mt2-sec h4 { margin: 0 0 8px; }
+  .mt2-periodo { padding: 14px; margin-bottom: 16px; }
+  .mt2-res { padding: 6px 0; display: flex; gap: 8px; align-items: center; }
+  .mt2-res span { color: #2B2420; }
+  .mt2-add { margin-top: 12px; }
+  .mt2-add .ag-linha { gap: 8px; margin-bottom: 6px; }
+  .mt2-peso { width: 64px !important; margin-left: 8px; }
+  .mt2-pesotxt { margin-left: auto; color: #6B6259; font-size: 0.78rem; }
+  .mt2-sec .ck-item { padding: 8px 0; gap: 10px; }
+  .mt2-card { margin-bottom: 4px; }
+  .mt2-grade { gap: 16px; }
+  .mt-acoes { margin-top: 22px; }
+  .mt2-topo { margin: 12px 0 16px; }
+  .metas-cabeca { margin-bottom: 16px; }
+  .mt2-titulo, .mt2-desc { margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -4939,7 +4955,15 @@
     await colecao("metasV2").doc(m.id).update(campos);
   }
   // Status e progresso calculados a partir dos itens (sem distribuição automática)
-  function mtItens(m) { return m.tarefas.concat(m.resultados, ...m.periodos.map(p => p.tarefas.concat(p.resultados))); }
+  function mtItens(m) { return m.tarefas.concat(...m.periodos.map(p => p.tarefas)); }
+  // Progresso da meta: tarefas diretas pelo peso em %; o restante (100% - pesos diretos) é dividido igualmente entre os períodos
+  function mtProgressoMeta(m) {
+    const dirSoma = m.tarefas.reduce((a, t) => a + (Number(t.peso) || 0), 0);
+    const feitosDir = m.tarefas.filter(t => t.feito).reduce((a, t) => a + (Number(t.peso) || 0), 0);
+    if (!m.periodos.length) return Math.round(feitosDir);
+    const parte = Math.max(0, 100 - dirSoma) / m.periodos.length;
+    return Math.round(feitosDir + m.periodos.reduce((a, p) => a + parte * mtPct(p.tarefas) / 100, 0));
+  }
   function mtStatus(itens) {
     if (!itens.length) return "nao";
     const feitos = itens.filter(x => x.feito).length;
@@ -4981,7 +5005,7 @@
       return "<div class='mt2-card' data-acao='mt2-abrir' data-id='" + m.id + "' style='border-top:6px solid " + mtCorCategoria(m) + "'>" +
         "<div class='mt2-card-txt'><small>" + esc(m.categoria || "sem categoria") + "</small><strong>" + esc(m.titulo) + "</strong>" +
         "<small>" + (m.prazo ? "até " + dataCurta(m.prazo) : "sem prazo") + " · " + m.periodos.length + " período(s)</small>" + mtPill(mtStatus(itens)) + "</div>" +
-        mtAnel(mtPct(itens), "var(--burgundy)") + "</div>";
+        mtAnel(mtProgressoMeta(m), "var(--burgundy)") + "</div>";
     }).join("");
     el.innerHTML = "<div class='metas-cabeca'><h2>Metas</h2><button class='add-bordo-sm' data-acao='mt2-nova' aria-label='Nova meta'>+</button></div>" +
       chips + form + "<div class='mt2-grade'>" + (cards || "<p class='vazio'>Nenhuma meta ainda. Toque em + para criar.</p>") + "</div>";
@@ -4989,26 +5013,34 @@
 
   function mtSecaoItens(m, loc, kind, titulo, ed) {
     const lista = mtLista(m, loc, kind);
-    const linhas = lista.map(x => "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'>" +
-      "<button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='mt2-tog' data-loc='" + loc + "' data-kind='" + kind + "' data-id='" + x.id + "'>" + (x.feito ? "✓" : "") + "</button>" +
-      (ed ? "<input class='mt2-in' data-campo='mt2-txt' data-loc='" + loc + "' data-kind='" + kind + "' data-id='" + x.id + "' value='" + esc(x.texto) + "'>" +
-        "<select class='mt2-mover' data-campo='mt2-mover' data-id='" + x.id + "' data-kind='" + kind + "' data-from='" + loc + "'><option value=''>mover para…</option>" +
-        "<option value='meta'>Meta (sem período)</option>" + m.periodos.filter(p => p.id !== loc).map(p => "<option value='" + p.id + "'>" + esc(p.nome) + "</option>").join("") + "</select>" +
-        "<button class='mini' data-acao='mt2-del' data-loc='" + loc + "' data-kind='" + kind + "' data-id='" + x.id + "' aria-label='Excluir'>×</button>"
-        : "<span class='ck-texto'>" + esc(x.texto) + "</span>") + "</div>").join("");
-    const form = "<div class='mt2-add' style='margin-top:6px'>" + uiAdd("MT", loc + "-" + kind,
-      "<div class='ag-linha'><input placeholder='" + (kind === "tarefas" ? "Nova tarefa" : "Novo resultado planejado") + "' data-campo='mt2-novo-" + loc + "-" + kind + "'>" +
+    const ehRes = kind === "resultados";
+    const linhas = lista.map(x => {
+      if (ehRes) return "<div class='mt2-res'>" + (ed ? "<input class='mt2-in' data-campo='mt2-txt' data-loc='" + loc + "' data-kind='" + kind + "' data-id='" + x.id + "' value='" + esc(x.texto) + "'><button class='mini' data-acao='mt2-del' data-loc='" + loc + "' data-kind='" + kind + "' data-id='" + x.id + "' aria-label='Excluir'>×</button>" : "<span>• " + esc(x.texto) + "</span>") + "</div>";
+      const peso = (loc === "meta") ? "<small class='mt2-pesotxt'>" + (Number(x.peso) || 0) + "%</small>" : "";
+      return "<div class='ck-item" + (x.feito ? " ck-feito" : "") + "'>" +
+        "<button class='ck-caixa" + (x.feito ? " ok" : "") + "' data-acao='mt2-tog' data-loc='" + loc + "' data-kind='" + kind + "' data-id='" + x.id + "'>" + (x.feito ? "✓" : "") + "</button>" +
+        (ed ? "<input class='mt2-in' data-campo='mt2-txt' data-loc='" + loc + "' data-kind='" + kind + "' data-id='" + x.id + "' value='" + esc(x.texto) + "'>" +
+          (loc === "meta" ? "<input class='mt2-peso' type='number' inputmode='numeric' data-campo='mt2-peso' data-id='" + x.id + "' value='" + (Number(x.peso) || 0) + "' aria-label='Peso em %'><small>%</small>" : "") +
+          "<select class='mt2-mover' data-campo='mt2-mover' data-id='" + x.id + "' data-kind='" + kind + "' data-from='" + loc + "'><option value=''>mover para…</option>" +
+          "<option value='meta'>Meta (sem período)</option>" + m.periodos.filter(p => p.id !== loc).map(p => "<option value='" + p.id + "'>" + esc(p.nome) + "</option>").join("") + "</select>" +
+          "<button class='mini' data-acao='mt2-del' data-loc='" + loc + "' data-kind='" + kind + "' data-id='" + x.id + "' aria-label='Excluir'>×</button>"
+          : "<span class='ck-texto'>" + esc(x.texto) + "</span>" + peso) + "</div>";
+    }).join("");
+    const placeholder = ehRes ? "Novo resultado esperado" : (loc === "meta" ? "Nova tarefa da meta" : "Nova tarefa");
+    const form = "<div class='mt2-add'>" + uiAdd("MT", loc + "-" + kind,
+      "<div class='ag-linha'><input placeholder='" + placeholder + "' data-campo='mt2-novo-" + loc + "-" + kind + "'>" +
       "<button class='chip-acao ok' data-acao='mt2-add' data-loc='" + loc + "' data-kind='" + kind + "'>adicionar</button></div>") + "</div>";
     return "<div class='mt2-sec'><h4>" + titulo + "</h4>" + (linhas || "<p class='vazio'>Nada por aqui.</p>") + form + "</div>";
   }
+
 
   function renderMetaDetalhe(el) {
     const m = mtAba();
     const ed = MT.editando;
     const st = mtStatus(mtItens(m));
-    const pct = mtPct(mtItens(m));
+    const pct = mtProgressoMeta(m);
     const periodos = m.periodos.map(p => {
-      const its = p.tarefas.concat(p.resultados);
+      const its = p.tarefas;
       return "<div class='mt2-periodo'><div class='mt2-per-topo'>" +
         (ed ? "<input class='mt2-in' data-campo='mt2-per-campo' data-id='" + p.id + "' data-f='nome' value='" + esc(p.nome) + "'>" : "<strong>" + esc(p.nome) + "</strong>") +
         "<small>" + (p.inicio ? dataCurta(p.inicio) : "…") + " a " + (p.fim ? dataCurta(p.fim) : "…") + "</small>" + mtPill(mtStatus(its)) + "<small>" + mtPct(its) + "%</small></div>" +
@@ -5105,6 +5137,16 @@
       const c = t.dataset && t.dataset.campo;
       if (!c) return;
       const m = mtAba();
+      if (c === "mt2-peso" && m && e.type === "change") {
+        const it = m.tarefas.find(x => x.id === t.dataset.id);
+        if (!it) return;
+        const antigo = it.peso;
+        it.peso = Number(t.value) || 0;
+        const soma = m.tarefas.reduce((a, x) => a + (Number(x.peso) || 0), 0);
+        const fora = m.periodos.length ? soma > 100 : Math.round(soma) !== 100;
+        if (fora && !(await confirmar("Isso não está somando 100%" + (m.periodos.length ? " (passou de 100%)" : "") + ". Continuar?"))) { it.peso = antigo; renderMetas(); return; }
+        await mtSalvar(m, mt2Campos(m)); renderMetas(); return;
+      }
       if (c === "mt2-campo" && m) { await mtSalvar(m, { [t.dataset.f]: t.dataset.f === "prazo" ? (t.value || null) : t.value }); return; }
       if (c === "mt2-txt" && m) {
         const it = mtLista(m, t.dataset.loc, t.dataset.kind).find(x => x.id === t.dataset.id);
